@@ -64,6 +64,10 @@ export const ProfileSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/).default("INR"),
   /** IANA time zone from the user's device, e.g. "Asia/Kolkata". Defines "today". */
   timezone: z.string().max(60).optional(),
+  /** App language. */
+  language: z.enum(["en", "ml"]).default("en"),
+  /** Taking a GLP-1 medicine such as semaglutide (prescribed by a doctor). */
+  onGlp1: z.boolean().default(false),
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 export type ProfileInput = z.input<typeof ProfileSchema>;
@@ -223,3 +227,26 @@ export const DeliveryResultSchema = z.object({
   notes: z.string(),
 });
 export type DeliveryResult = z.infer<typeof DeliveryResultSchema>;
+
+// ---------------------------------------------------------------------------
+// Weekly grocery list (from the meal plan)
+
+export const GrocerySection = z.enum(["vegetables", "fruits", "grains", "pulses", "fish_meat_eggs", "dairy", "spices_oil", "other"]);
+export type GrocerySection = z.infer<typeof GrocerySection>;
+
+export const GroceryItemSchema = z.object({
+  name: z.string().min(1),
+  quantity: z.string(),
+  section: GrocerySection,
+  estimatedCost: z.number().min(0).nullable(),
+  whereToBuy: z.string().nullable(),
+});
+export type GroceryItem = z.infer<typeof GroceryItemSchema>;
+
+export const GroceryListSchema = z.object({
+  items: z.array(GroceryItemSchema),
+  totalEstimatedCost: z.number().min(0).nullable(),
+  /** Money-saving tips: what is in season, what to buy from the weekly market, etc. */
+  tips: z.array(z.string()),
+});
+export type GroceryList = z.infer<typeof GroceryListSchema>;

@@ -13,7 +13,12 @@ export default async function ProgressPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">Your progress</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">Your progress</h1>
+        <Link href="/groups" className="btn-secondary">
+          👥 Group challenges
+        </Link>
+      </div>
 
       <section className="card space-y-3">
         <div className="flex items-center justify-between gap-3">

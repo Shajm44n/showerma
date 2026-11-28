@@ -1,25 +1,39 @@
 import { formatMoney, type MealSlot } from "@fiteat/core";
+import { DismissCheers } from "@/app/(app)/family/FamilyForms";
 import Link from "next/link";
 import { AiNotice } from "@/components/AiNotice";
 import { BadgeCelebration } from "@/components/BadgeCelebration";
 import { CalorieRing } from "@/components/CalorieRing";
+import { Glp1Card, OccasionCard, RetestCard } from "@/components/HealthCards";
 import { BagIcon, ChatIcon } from "@/components/Icons";
 import { LabFlags } from "@/components/LabFlags";
 import { WeightChart } from "@/components/WeightChart";
+import { db } from "@/lib/db";
+import { t } from "@/lib/i18n";
 import { requireContext, WEEKDAYS } from "@/lib/page";
 import { loadProgress } from "@/lib/progress";
 
-const SLOTS: { slot: MealSlot; label: string; emoji: string }[] = [
-  { slot: "breakfast", label: "Breakfast", emoji: "🌅" },
-  { slot: "lunch", label: "Lunch", emoji: "🍛" },
-  { slot: "snack", label: "Snack", emoji: "🍎" },
-  { slot: "dinner", label: "Dinner", emoji: "🌙" },
+const SLOTS: { slot: MealSlot; emoji: string }[] = [
+  { slot: "breakfast", emoji: "🌅" },
+  { slot: "lunch", emoji: "🍛" },
+  { slot: "snack", emoji: "🍎" },
+  { slot: "dinner", emoji: "🌙" },
 ];
 
 export default async function DashboardPage() {
   const { userId, ctx } = await requireContext();
-  const progress = await loadProgress(userId, ctx);
   const p = ctx.profile;
+  const L = (k: Parameters<typeof t>[1]) => t(p.language, k);
+  const todayMidnight = new Date(`${ctx.todayDate}T00:00:00Z`);
+  const [progress, cheers, occasion] = await Promise.all([
+    loadProgress(userId, ctx),
+    db.cheer.findMany({ where: { toUserId: userId, readAt: null }, orderBy: { createdAt: "desc" }, take: 3 }),
+    // The nearest feast from 7 days ago (for "back on track") to 7 days ahead.
+    db.occasion.findFirst({
+      where: { userId, date: { gte: new Date(todayMidnight.getTime() - 2 * 86_400_000), lte: new Date(todayMidnight.getTime() + 7 * 86_400_000) } },
+      orderBy: { date: "asc" },
+    }),
+  ]);
   const money = (n: number) => formatMoney(n, p.currency);
   const todayName = WEEKDAYS[new Date().getDay()]!;
   const todayPlan = ctx.plan?.days.find((d) => d.day.toLowerCase() === todayName.toLowerCase()) ?? ctx.plan?.days[0];
@@ -33,7 +47,9 @@ export default async function DashboardPage() {
 
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Hi {p.name} 👋</h1>
+          <h1 className="text-2xl font-bold">
+            {L("today.hi")} {p.name} 👋
+          </h1>
           <p className="text-sm text-stone-600">{todayName}</p>
         </div>
         <Link href="/progress" className="flex shrink-0 items-center gap-2" aria-label="Your progress">
@@ -48,19 +64,19 @@ export default async function DashboardPage() {
           <CalorieRing eaten={cal.eaten} target={cal.target} />
           <dl className="grid flex-1 gap-2 text-sm">
             <div className="flex justify-between">
-              <dt className="text-stone-500">Eaten</dt>
+              <dt className="text-stone-500">{L("today.eaten")}</dt>
               <dd className="font-semibold">{cal.eaten} kcal</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-stone-500">Target</dt>
+              <dt className="text-stone-500">{L("today.target")}</dt>
               <dd className="font-semibold">{cal.target} kcal</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-stone-500">Budget left</dt>
+              <dt className="text-stone-500">{L("today.budgetLeft")}</dt>
               <dd className="font-semibold">
                 {ctx.budget.remaining === null ? (
                   <Link href="/onboarding" className="text-brand-700 underline">
-                    Set
+                    {L("today.set")}
                   </Link>
                 ) : (
                   money(ctx.budget.remaining)
@@ -95,11 +111,31 @@ export default async function DashboardPage() {
 
       {progress.paceWarning && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">⚠️ {progress.paceWarning}</p>}
 
+      {cheers.length > 0 && (
+        <section className="card space-y-2 border-brand-200 bg-brand-50" data-testid="cheers">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-semibold">💌 {L("today.cheers")}</h2>
+            <DismissCheers />
+          </div>
+          <ul className="space-y-1 text-sm">
+            {cheers.map((c) => (
+              <li key={c.id}>
+                <b>{c.fromName}:</b> {c.message}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {occasion && <OccasionCard ctx={ctx} occasion={{ kind: occasion.kind, date: occasion.date.toISOString().slice(0, 10) }} />}
+      <RetestCard ctx={ctx} />
+
       {/* Meals by slot */}
       <section className="card !p-0">
-        <h2 className="px-4 pt-4 font-semibold sm:px-5">Today&apos;s meals</h2>
+        <h2 className="px-4 pt-4 font-semibold sm:px-5">{L("today.meals")}</h2>
         <ul className="divide-y divide-stone-100">
-          {SLOTS.map(({ slot, label, emoji }) => {
+          {SLOTS.map(({ slot, emoji }) => {
+            const label = L(`slot.${slot}`);
             const logged = ctx.today.meals.filter((m) => m.slot === slot);
             const planned = todayPlan?.meals.find((m) => m.slot === slot);
             const kcal = logged.reduce((s, m) => s + m.calories, 0);
@@ -117,11 +153,11 @@ export default async function DashboardPage() {
                     <div className="truncate text-sm text-stone-500">{logged.map((m) => m.title).join(", ")}</div>
                   ) : planned ? (
                     <div className="truncate text-sm text-stone-500">
-                      Suggested: {planned.dish} · {Math.round(planned.calories)} kcal
+                      {L("today.suggested")}: {planned.dish} · {Math.round(planned.calories)} kcal
                       {planned.estimatedCost !== undefined ? ` · ~${money(planned.estimatedCost)}` : ""}
                     </div>
                   ) : (
-                    <div className="text-sm text-stone-400">Not logged yet</div>
+                    <div className="text-sm text-stone-400">{L("today.notLogged")}</div>
                   )}
                 </div>
                 <Link
@@ -144,12 +180,26 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-2">
         <Link href="/delivery" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white font-medium">
-          <BagIcon /> Order food
+          <BagIcon /> {L("today.orderFood")}
         </Link>
         <Link href="/companion" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white font-medium">
-          <ChatIcon /> Ask coach
+          <ChatIcon /> {L("today.askCoach")}
         </Link>
       </div>
+
+      <Link href="/health#activity" className="card flex items-center justify-between gap-3" data-testid="exercise-card">
+        <span>
+          <span className="font-semibold">🏃 {L("today.exercise")}</span>
+          <span className="block text-sm text-stone-600">
+            {ctx.activity.minutes > 0
+              ? `${ctx.activity.minutes} min · +${ctx.activity.bonus} kcal ${L("today.exerciseBonus")}`
+              : L("today.addExercise")}
+          </span>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
+      {p.onGlp1 && <Glp1Card />}
 
       {progress.nextBadge && (
         <Link href="/progress" className="card flex items-center gap-3">
@@ -157,7 +207,7 @@ export default async function DashboardPage() {
             {progress.nextBadge.emoji}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-xs uppercase tracking-wide text-stone-500">Next badge</div>
+            <div className="text-xs uppercase tracking-wide text-stone-500">{L("today.nextBadge")}</div>
             <div className="font-semibold">{progress.nextBadge.title}</div>
             <div className="mt-1 h-1.5 rounded-full bg-stone-100">
               <div
@@ -172,32 +222,32 @@ export default async function DashboardPage() {
 
       <section className="card space-y-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-semibold">Weight</h2>
+          <h2 className="font-semibold">{L("today.weight")}</h2>
           <span className="text-sm text-stone-500">
             BMI {ctx.bmi} · {ctx.bmiCategory}
           </span>
         </div>
         <WeightChart points={ctx.weights} target={p.goal.targetWeightKg} />
         <Link href="/health" className="btn-secondary">
-          Log weight
+          {L("today.logWeight")}
         </Link>
       </section>
 
       <section className="card space-y-3">
-        <h2 className="font-semibold">Blood report</h2>
+        <h2 className="font-semibold">{L("today.bloodReport")}</h2>
         {ctx.labs ? (
           <>
             <LabFlags flags={ctx.labs.flags} />
             {ctx.labs.needsDoctor && (
-              <p className="text-sm font-medium text-red-700">Some values need a doctor&apos;s review. Please share this report with your doctor.</p>
+              <p className="text-sm font-medium text-red-700">{L("today.doctorReview")}</p>
             )}
             <AiNotice compact />
           </>
         ) : (
-          <p className="text-sm text-stone-500">Upload a recent blood report so your plan can adapt to it.</p>
+          <p className="text-sm text-stone-500">{L("today.uploadHint")}</p>
         )}
         <Link href="/health" className="btn-secondary">
-          {ctx.labs ? "Health details" : "Upload report"}
+          {ctx.labs ? L("today.healthDetails") : L("today.uploadReport")}
         </Link>
       </section>
     </div>

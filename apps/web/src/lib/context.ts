@@ -1,7 +1,9 @@
 import {
   bmi,
+  activityBonus,
   budgetStatus,
   localDate,
+  nextLabDue,
   formatMoney,
   type BudgetStatus,
   bmiCategory,
@@ -31,6 +33,12 @@ export interface UserContext {
   macros: MacroTargets;
   labs: LabSummary | null;
   labsTakenOn: string | null;
+  /** When the next blood test is due (3 months if anything is out of range, else 6). */
+  labNextDue: string | null;
+  /** Exercise logged today and the extra calories allowed for it. */
+  activity: { minutes: number; burned: number; bonus: number };
+  /** Local date YYYY-MM-DD in the user's time zone. */
+  todayDate: string;
   plan: MealPlan | null;
   today: {
     meals: { slot: string; title: string; calories: number }[];
@@ -57,12 +65,13 @@ export async function buildUserContext(userId: string): Promise<UserContext | nu
 
   const tz = userTimeZone(profile);
   const today = localDate(new Date(), tz);
-  const [latestLab, latestPlan, recentMeals, weights] = await Promise.all([
+  const [latestLab, latestPlan, recentMeals, weights, activities] = await Promise.all([
     db.labReport.findFirst({ where: { userId, confirmed: true }, orderBy: { createdAt: "desc" } }),
     db.mealPlan.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } }),
     // Last ~36 h, then filtered to "today" in the user's own time zone.
     db.meal.findMany({ where: { userId, eatenAt: { gte: new Date(new Date().getTime() - 36 * 3600 * 1000) } }, orderBy: { eatenAt: "asc" } }),
     db.weightEntry.findMany({ where: { userId }, orderBy: { date: "desc" }, take: 30 }),
+    db.activity.findMany({ where: { userId, date: new Date(`${today}T00:00:00Z`) } }),
   ]);
 
   const meals = recentMeals.filter((m) => localDate(m.eatenAt, tz) === today);
@@ -74,7 +83,10 @@ export async function buildUserContext(userId: string): Promise<UserContext | nu
   const markers = z.array(LabMarkerSchema).safeParse(latestLab?.markers);
   const labs = markers.success ? summarizeLabs(markers.data, p.sex) : null;
   const target = calorieTarget(p);
-  const macros = macroTargets(p, target.calories, labs?.constraints ?? []);
+  const burned = activities.reduce((sum, a) => sum + a.kcal, 0);
+  const bonus = activityBonus(burned);
+  const macros = macroTargets(p, target.calories + bonus, labs?.constraints ?? []);
+  const labDate = latestLab ? (latestLab.takenOn?.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? latestLab.createdAt.toISOString().slice(0, 10)) : null;
   const plan = MealPlanSchema.safeParse(latestPlan?.plan);
   const value = bmi(p.weightKg, p.heightCm);
 
@@ -86,6 +98,9 @@ export async function buildUserContext(userId: string): Promise<UserContext | nu
     macros,
     labs,
     labsTakenOn: latestLab?.takenOn ?? null,
+    labNextDue: labDate ? nextLabDue(labDate, Boolean(labs?.flags.some((f) => f.status !== "normal"))) : null,
+    activity: { minutes: activities.reduce((sum, a) => sum + a.minutes, 0), burned: Math.round(burned), bonus },
+    todayDate: today,
     plan: plan.success ? plan.data : null,
     today: {
       meals: meals.map((m) => ({ slot: m.slot, title: m.title, calories: Math.round(m.calories) })),
@@ -107,6 +122,9 @@ export function contextToPrompt(ctx: UserContext): string {
     `Daily target (computed, do not change): ${ctx.macros.calories} kcal, protein ${ctx.macros.proteinG} g, carbs ${ctx.macros.carbsG} g, fat ${ctx.macros.fatG} g, fibre ${ctx.macros.fiberG} g. Planned change ${ctx.target.weeklyChangeKg} kg/week.`,
   ];
   if (ctx.target.notes.length) lines.push(`Target notes: ${ctx.target.notes.join(" ")}`);
+  if (ctx.activity.minutes > 0) lines.push(`Exercise today: ${ctx.activity.minutes} min, about ${ctx.activity.burned} kcal; ${ctx.activity.bonus} kcal added to today's target.`);
+  if (p.onGlp1) lines.push("The user takes a GLP-1 medicine (e.g. semaglutide) prescribed by their doctor: favour protein-first, smaller, gentle, low-fat meals; never suggest eating below target; never comment on the dose.");
+  if (p.language === "ml") lines.push("Reply in simple Malayalam (Malayalam script), keeping dish names familiar.");
   const b = ctx.budget;
   lines.push(
     b.daily === null

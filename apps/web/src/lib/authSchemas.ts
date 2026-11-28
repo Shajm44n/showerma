@@ -7,7 +7,12 @@ export const SignupSchema = z.object({
   email: EmailSchema,
   password: PasswordSchema,
   inviteCode: z.string().max(200).optional(),
+  /** Explicit consent to the privacy notice and processing of health data (DPDP). */
+  consent: z.literal(true, { error: "Please agree to the privacy notice to continue." }),
 });
+
+/** Bump when the privacy notice changes materially; users re-consent. */
+export const CONSENT_VERSION = "2026-11-28";
 
 export const LoginSchema = z.object({
   email: EmailSchema,

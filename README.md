@@ -20,6 +20,17 @@
 | **Accounts** | Sign up / log in with email and password (scrypt-hashed, httpOnly session cookie). Each person's data is private. Optional invite code (`SIGNUP_CODE`). |
 | **Progress & badges** | Daily logging streaks, points and levels, badges (streaks, balanced week, protein, budget, weigh-ins, blood report, plan) and weight-goal milestones that only count at a safe pace. |
 | **Companion** | A streaming chat that knows your profile, labs, plan and what you ate today. It suggests swaps, offers encouragement and checks in on you. |
+| **Malayalam + voice** | Choose English or മലയാളം in your profile: navigation, Today and meal logging switch language and the coach replies in Malayalam. Speak your meal in Malayalam or English (browser speech recognition). Malayalam text needs native review before launch. |
+| **Kerala food library** | ~65 everyday Kerala dishes (puttu, appam, meen curry, sadya items, snacks) with portions and nutrition. Search and add in two taps, without AI. Values are approximate and need dietitian review. |
+| **Exercise** | Log walking, yoga, gym, football and more. Calories burned use MET values; half is added back to the day's target. (Phone/watch sync needs the native app and Health Connect.) |
+| **Blood re-tests and trends** | A reminder when the next test is due (3 months if anything was out of range, 6 months if not), an optional "Book a home test" link (`LAB_BOOKING_URL`), and trend lines across reports. |
+| **Share with my doctor** | A printable one-page summary of the last 7 days, weight and blood results, plus a private read-only link that expires after 14 days (revocable). |
+| **Family care** | Invite family by email or WhatsApp link. They see calories, meals logged, streak, weight and the number of blood values to watch (never photos, chat or raw values) and send cheers that appear on Today. |
+| **GLP-1 companion** | If you take semaglutide-type medicine, protein goes up to 1.6 g/kg and plans, the coach and Today give gentle, protein-first guidance. |
+| **Feast mode** | Add Onam, Vishu, Christmas, Ramadan, Eid, a wedding or a party: Today shows what to do before, on the day and after. |
+| **Weekly grocery list** | One shopping list for the plan, grouped by section, with local prices, where to buy and money-saving tips. |
+| **Group challenges** | Create a group (office, family, residents' association; up to 50) and share the 6-letter code. Ranked by streak and points, never weight. |
+| **Your data** | Consent at signup (recorded with version), password reset by email, download all data (JSON), delete account (also at `/delete-account` for Play Store), and a draft privacy notice at `/privacy` (needs lawyer review). |
 | Workouts, Recipes | Placeholders for the next iterations. |
 
 The four AI tasks (reading blood reports, estimating meals, creating plans, the companion chat) use **free [OpenRouter](https://openrouter.ai) models** when `OPENROUTER_API_KEY` is set. They try a priority list of free models and fall back to `openrouter/free`. Without a key everything runs in **demo mode** with a built-in mock AI. Claude is also supported (`ANTHROPIC_API_KEY`).

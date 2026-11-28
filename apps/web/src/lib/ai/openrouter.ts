@@ -1,4 +1,6 @@
 import {
+  GroceryListSchema,
+  type GroceryList,
   DeliveryResultSchema,
   DeliverySuggestionSchema,
   LabReportSchema,
@@ -13,10 +15,13 @@ import { z } from "zod";
 import type { UserContext } from "../context";
 import {
   AiDeliveryResult,
+  AiGroceryList,
   AiLabReport,
   AiMealEstimate,
   AiMealPlan,
   companionSystem,
+  GROCERY_SYSTEM,
+  groceryUser,
   DELIVERY_FINAL,
   deliverySystem,
   deliveryUser,
@@ -268,6 +273,16 @@ export const openRouterProvider: AIProvider = {
       maxOutputTokens: 16000,
     });
     return MealPlanSchema.parse(out);
+  },
+
+  async groceryList(ctx, plan): Promise<GroceryList> {
+    const out = await structured(AiGroceryList, "grocery_list", {
+      system: GROCERY_SYSTEM,
+      parts: [{ type: "input_text", text: groceryUser(ctx, plan) }],
+      models: openRouterConfig().textModels,
+      maxOutputTokens: 8000,
+    });
+    return GroceryListSchema.parse(out);
   },
 
   async *companionReply(ctx: UserContext, history: ChatTurn[]) {

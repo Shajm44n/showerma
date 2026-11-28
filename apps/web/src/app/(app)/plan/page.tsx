@@ -130,6 +130,16 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         </div>
       )}
 
+      {plan && (
+        <Link href="/plan/grocery" className="card flex items-center justify-between gap-3" data-testid="grocery-link">
+          <span>
+            <span className="font-semibold">🛒 Weekly grocery list</span>
+            <span className="block text-sm text-stone-600">Everything for this plan, with prices and where to buy</span>
+          </span>
+          <span aria-hidden>›</span>
+        </Link>
+      )}
+
       <GeneratePlan hasPlan={Boolean(plan)} />
     </div>
   );

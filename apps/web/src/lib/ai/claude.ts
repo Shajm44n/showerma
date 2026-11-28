@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import {
+  GroceryListSchema,
+  type GroceryList,
   LabReportSchema,
   MealEstimateSchema,
   MealPlanSchema,
@@ -11,10 +13,13 @@ import {
 import { z } from "zod";
 import type { UserContext } from "../context";
 import {
+  AiGroceryList,
   AiLabReport,
   AiMealEstimate,
   AiMealPlan,
   companionSystem,
+  GROCERY_SYSTEM,
+  groceryUser,
   LAB_SYSTEM,
   LAB_USER,
   mealSystem,
@@ -105,6 +110,16 @@ export const claudeProvider: AIProvider = {
       maxTokens: 32000,
     });
     return MealPlanSchema.parse(out);
+  },
+
+  async groceryList(ctx, plan): Promise<GroceryList> {
+    const out = await parse(AiGroceryList, {
+      system: GROCERY_SYSTEM,
+      content: [{ type: "text", text: groceryUser(ctx, plan) }],
+      effort: "medium",
+      maxTokens: 16000,
+    });
+    return GroceryListSchema.parse(out);
   },
 
   async *companionReply(ctx: UserContext, history: ChatTurn[]) {

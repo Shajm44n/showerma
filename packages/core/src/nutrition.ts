@@ -15,14 +15,16 @@ export interface MacroTargets {
  * fat at ~28% of energy, carbohydrate fills the rest (lower for low-GI plans).
  */
 export function macroTargets(
-  p: Pick<Profile, "weightKg" | "goal">,
+  p: Pick<Profile, "weightKg" | "goal"> & { onGlp1?: boolean },
   calories: number,
   constraints: DietConstraint[] = [],
 ): MacroTargets {
   let proteinPerKg = p.goal.type === "maintain" ? 1.0 : 1.4;
+  // GLP-1 medicines cut appetite; extra protein helps keep muscle while losing weight.
+  if (p.onGlp1) proteinPerKg = 1.6;
   if (constraints.includes("moderate_protein")) proteinPerKg = 0.8;
-  // Cap protein at 30% of calories for very heavy users.
-  const proteinG = Math.min(proteinPerKg * p.weightKg, (calories * 0.3) / 4);
+  // Cap protein at 30% of calories (35% on GLP-1) for very heavy users.
+  const proteinG = Math.min(proteinPerKg * p.weightKg, (calories * (p.onGlp1 ? 0.35 : 0.3)) / 4);
 
   const fatShare = constraints.includes("low_gi") ? 0.32 : 0.28;
   const fatG = (calories * fatShare) / 9;

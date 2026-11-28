@@ -3,7 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 const SESSION_COOKIE = "fiteat_session";
 
 /** Public pages and endpoints that work without logging in. */
-const PUBLIC = ["/", "/login", "/signup"];
+const PUBLIC = ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/delete-account"];
+/** Read-only doctor report links carry their own token. */
+const PUBLIC_PREFIXES = ["/r/"];
 
 /**
  * Sends visitors without a session cookie to the login page (or 401 for API calls).
@@ -11,7 +13,9 @@ const PUBLIC = ["/", "/login", "/signup"];
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (PUBLIC.includes(pathname) || request.cookies.get(SESSION_COOKIE)?.value) return NextResponse.next();
+  if (PUBLIC.includes(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p)) || request.cookies.get(SESSION_COOKIE)?.value) {
+    return NextResponse.next();
+  }
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Please log in." }, { status: 401 });

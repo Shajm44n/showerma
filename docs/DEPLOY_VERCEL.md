@@ -38,6 +38,9 @@ Optional:
 | --- | --- |
 | `OPENROUTER_VISION_MODELS` | comma-separated model ids for photo and report reading |
 | `OPENROUTER_TEXT_MODELS` | comma-separated model ids for plans and the companion |
+| `RESEND_API_KEY` | from [resend.com](https://resend.com) (free tier) so password-reset and family-invite emails are sent; without it they are only written to the logs |
+| `EMAIL_FROM` | sender, e.g. `FitEat <no-reply@your-domain.in>` (the domain must be verified in Resend) |
+| `LAB_BOOKING_URL` | link for the "Book a home test" button on blood re-test reminders |
 
 Defaults for both lists: `nvidia/nemotron-3.5-super-vl:free, google/gemma-4-31b-it:free, openrouter/free`. OpenRouter tries them in order, and `openrouter/free` picks any free model that can handle the request. If a model is retired, change the list here; no code change is needed.
 

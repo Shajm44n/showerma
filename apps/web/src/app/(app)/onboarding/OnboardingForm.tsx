@@ -34,7 +34,7 @@ const GOAL_LABEL: Record<string, string> = { lose: "Lose weight", maintain: "Sta
 const STEPS = ["About you", "Food & budget", "Your goal"] as const;
 /** Which step each profile field lives on, to jump to the right step on a validation error. */
 const FIELD_STEP: Record<string, number> = {
-  name: 0, sex: 0, age: 0, heightCm: 0, weightKg: 0, activityLevel: 0,
+  name: 0, sex: 0, age: 0, heightCm: 0, weightKg: 0, activityLevel: 0, language: 0,
   country: 1, region: 1, cuisines: 1, dietType: 1, allergies: 1, dislikes: 1, conditions: 1, dailyBudget: 1, currency: 1,
   goal: 2,
 };
@@ -80,6 +80,8 @@ export function OnboardingForm({ initial }: { initial: Profile | null }) {
       dailyBudget: num(f.get("dailyBudget")),
       currency: String(f.get("currency") || "INR").toUpperCase(),
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
+      language: f.get("language") === "ml" ? "ml" : "en",
+      onGlp1: f.get("onGlp1") === "on",
       goal: {
         type: f.get("goalType"),
         targetWeightKg: num(f.get("targetWeightKg")),
@@ -127,6 +129,7 @@ export function OnboardingForm({ initial }: { initial: Profile | null }) {
 
       {/* All steps stay mounted (hidden) so every value is submitted together. */}
       <section data-step="0" className={`card grid gap-4 sm:grid-cols-2 ${step === 0 ? "" : "hidden"}`}>
+        <Select name="language" label="App language / ഭാഷ" options={["en", "ml"]} labels={{ en: "English", ml: "മലയാളം (Malayalam)" }} defaultValue={v?.language ?? "en"} />
         <Field name="name" label="Your name" defaultValue={v?.name} required autoComplete="given-name" />
         <Select name="sex" label="Sex (for calorie maths)" options={["female", "male"]} labels={{ female: "Female", male: "Male" }} defaultValue={v?.sex} />
         <Field name="age" label="Age" type="number" inputMode="numeric" min={18} max={100} defaultValue={v?.age} required />
@@ -143,6 +146,13 @@ export function OnboardingForm({ initial }: { initial: Profile | null }) {
         <Field name="allergies" label="Allergies" defaultValue={v?.allergies.join(", ")} placeholder="e.g. peanut, shellfish" hint="Separate with commas" />
         <Field name="dislikes" label="Foods you dislike" defaultValue={v?.dislikes.join(", ")} placeholder="e.g. bitter gourd" hint="Separate with commas" />
         <Field name="conditions" label="Health conditions (optional)" defaultValue={v?.conditions.join(", ")} placeholder="e.g. PCOS, thyroid" hint="Separate with commas" />
+        <label className="flex items-start gap-3 rounded-xl border border-stone-200 p-3 text-sm sm:col-span-2">
+          <input type="checkbox" name="onGlp1" defaultChecked={v?.onGlp1} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-600" />
+          <span>
+            <b>I take a GLP-1 medicine</b> prescribed by my doctor (for example semaglutide, Ozempic, Wegovy, Rybelsus). FitEat
+            will raise your protein target and give gentler meal ideas.
+          </span>
+        </label>
         <div className="grid grid-cols-[1fr_6rem] gap-2">
           <Field name="dailyBudget" label="Daily food budget" type="number" inputMode="numeric" step="1" min={1} defaultValue={v?.dailyBudget} placeholder="e.g. 400" hint="Optional: home food + orders" />
           <Field name="currency" label="Currency" defaultValue={v?.currency ?? "INR"} maxLength={3} />

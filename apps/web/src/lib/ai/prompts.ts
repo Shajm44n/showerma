@@ -1,4 +1,4 @@
-import { LabMarkerCode, MealSlot } from "@fiteat/core";
+import { GrocerySection, LabMarkerCode, MealSlot, type MealPlan } from "@fiteat/core";
 import { z } from "zod";
 import { contextToPrompt, type UserContext } from "../context";
 
@@ -95,6 +95,29 @@ You create practical 7-day meal plans (Monday to Sunday) with breakfast, lunch, 
 - For each meal, say where to get the ingredients locally, and if the dish is commonly sold ready-made, a typical kind of local place and its usual price. These are estimates; never invent specific shop names.`;
 export const planUser = (ctx: UserContext, request?: string) =>
   `User profile:\n${contextToPrompt(ctx)}\n\n${request ? `Extra request: ${request}` : "Create this week's plan."}`;
+
+export const AiGroceryList = z.object({
+  items: z.array(
+    z.object({
+      name: z.string(),
+      quantity: z.string().describe("Total for the week for the whole plan, e.g. '1.5 kg', '12 eggs', '2 bunches'"),
+      section: GrocerySection,
+      estimatedCost: z.number().nullable().describe("Approximate local price for that quantity, in the user's currency"),
+      whereToBuy: z.string().nullable().describe("Kind of shop, e.g. 'kirana store', 'fish market', 'Supplyco / ration shop'; never a specific shop name"),
+    }),
+  ),
+  totalEstimatedCost: z.number().nullable(),
+  tips: z.array(z.string()).describe("2 to 4 short money-saving tips: seasonal swaps, cheaper protein, buying in bulk"),
+});
+
+export const GROCERY_SYSTEM = `${SAFETY}
+You turn a 7-day meal plan into one weekly grocery list for a home kitchen.
+- Combine the same ingredient across meals into one line with a realistic total quantity. Include staples (rice, atta, oil, coconut, spices) only once.
+- Use local names people use in the user's region (e.g. "kadala (black chana)", "matta rice").
+- Price at local market rates in the user's currency. If a daily budget is set, keep the week within 7 times it, choosing cheaper equivalents where needed.
+- Respect allergies and diet type.`;
+export const groceryUser = (ctx: UserContext, plan: MealPlan) =>
+  `User profile:\n${contextToPrompt(ctx)}\n\nMeal plan:\n${plan.days.map((d) => `${d.day}: ${d.meals.map((m) => `${m.slot} ${m.dish} (${m.portion})`).join("; ")}`).join("\n")}`;
 
 export const companionSystem = (ctx: UserContext) => `${SAFETY}
 You are the user's friendly daily food companion: warm, encouraging and practical, like a supportive friend who knows nutrition.

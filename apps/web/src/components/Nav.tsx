@@ -2,24 +2,30 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BagIcon, CalendarIcon, CameraIcon, ChatIcon, HeartIcon, HomeIcon, PlugIcon, TrophyIcon, UserIcon } from "./Icons";
+import type { MsgKey } from "@/lib/i18n";
+import { BagIcon, CalendarIcon, CameraIcon, ChatIcon, FamilyIcon, HeartIcon, HomeIcon, PlugIcon, TrophyIcon, UserIcon, UsersIcon } from "./Icons";
+
+export type NavLabels = Partial<Record<MsgKey, string>>;
 
 /** Main destinations: bottom tab bar on phones, top bar on larger screens. */
 const TABS = [
-  { href: "/dashboard", label: "Today", Icon: HomeIcon },
-  { href: "/plan", label: "Plan", Icon: CalendarIcon },
-  { href: "/meals", label: "Log", Icon: CameraIcon, primary: true },
-  { href: "/progress", label: "Progress", Icon: TrophyIcon },
-  { href: "/companion", label: "Coach", Icon: ChatIcon },
-];
+  { href: "/dashboard", key: "nav.today", Icon: HomeIcon },
+  { href: "/plan", key: "nav.plan", Icon: CalendarIcon },
+  { href: "/meals", key: "nav.log", Icon: CameraIcon, primary: true },
+  { href: "/progress", key: "nav.progress", Icon: TrophyIcon },
+  { href: "/companion", key: "nav.coach", Icon: ChatIcon },
+] as const;
+/** Shown as icons in the phone header (`phone`) and as text links on larger screens. */
 const SECONDARY = [
-  { href: "/delivery", label: "Order food", Icon: BagIcon },
-  { href: "/health", label: "Health", Icon: HeartIcon },
-  { href: "/connect", label: "Connect AI", Icon: PlugIcon },
-  { href: "/onboarding", label: "Profile", Icon: UserIcon },
-];
+  { href: "/delivery", key: "nav.order", Icon: BagIcon, phone: true },
+  { href: "/health", key: "nav.health", Icon: HeartIcon, phone: true },
+  { href: "/family", key: "nav.family", Icon: FamilyIcon, phone: true },
+  { href: "/groups", key: "nav.groups", Icon: UsersIcon, phone: false },
+  { href: "/connect", key: "nav.connect", Icon: PlugIcon, phone: false },
+  { href: "/onboarding", key: "nav.profile", Icon: UserIcon, phone: true },
+] as const;
 
-export function Nav() {
+export function Nav({ labels = {} }: { labels?: NavLabels }) {
   const path = usePathname();
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
   return (
@@ -34,18 +40,18 @@ export function Nav() {
               active(l.href) ? "bg-brand-100 font-medium text-brand-700" : "text-stone-600 hover:bg-stone-100"
             }`}
           >
-            {l.label}
+            {labels[l.key] ?? l.key}
           </Link>
         ))}
       </nav>
 
       {/* Phone: secondary links in the header */}
       <div className="flex items-center gap-1 sm:hidden">
-        {SECONDARY.map(({ href, label, Icon }) => (
+        {SECONDARY.filter((l) => l.phone).map(({ href, key, Icon }) => (
           <Link
             key={href}
             href={href}
-            aria-label={label}
+            aria-label={labels[key] ?? key}
             className={`flex h-11 w-10 items-center justify-center rounded-full ${active(href) ? "bg-brand-100 text-brand-700" : "text-stone-600"}`}
           >
             <Icon />
@@ -61,7 +67,7 @@ export function Nav() {
  * Phone bottom tab bar. Rendered outside the header: the header's backdrop blur would make it
  * the containing block for `position: fixed`, pinning the bar to the header instead of the screen.
  */
-export function BottomTabs() {
+export function BottomTabs({ labels = {} }: { labels?: NavLabels }) {
   const path = usePathname();
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
   return (
@@ -71,7 +77,9 @@ export function BottomTabs() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
       >
-        {TABS.map(({ href, label, Icon, primary }) => (
+        {TABS.map(({ href, key, Icon, ...rest }) => {
+          const primary = "primary" in rest && rest.primary;
+          return (
           <Link
             key={href}
             href={href}
@@ -87,9 +95,10 @@ export function BottomTabs() {
             ) : (
               <Icon />
             )}
-            {label}
+            {labels[key] ?? key}
           </Link>
-        ))}
+          );
+        })}
       </nav>
     </>
   );

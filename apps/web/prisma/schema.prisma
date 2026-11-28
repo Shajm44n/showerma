@@ -18,6 +18,9 @@ model User {
   passwordHash String?
   /// Badge ids the user has already been shown (for "new badge" celebrations).
   seenBadges   Json?
+  /// When and to which version of the privacy notice the user consented (DPDP).
+  consentAt      DateTime?
+  consentVersion String?
   /// Validated by ProfileSchema in @fiteat/core. Null until onboarding is done.
   profile   Json?
 
@@ -29,6 +32,14 @@ model User {
   delivery  DeliveryConnection[]
   connectorKeys ConnectorKey[]
   sessions  Session[]
+  resets    PasswordReset[]
+  caredBy   FamilyLink[] @relation("cared")
+  caring    FamilyLink[] @relation("carer")
+  cheersIn  Cheer[]      @relation("cheerTo")
+  shares    DoctorShare[]
+  groups    GroupMember[]
+  activities Activity[]
+  occasions Occasion[]
   externalSuggestions ExternalSuggestion[]
 }
 
@@ -89,6 +100,8 @@ model MealPlan {
   plan           Json
   /// PlanIssue[] from validatePlan()
   issues         Json
+  /// GroceryList from the AI, generated on request
+  grocery        Json?
 
   @@index([userId, createdAt])
 }
@@ -188,4 +201,96 @@ model Session {
   expiresAt DateTime
 
   @@index([userId])
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+}
+
+/// Family care: `carerId` can see a summary of `userId`'s day after `userId` invites them.
+model FamilyLink {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation("cared", fields: [userId], references: [id], onDelete: Cascade)
+  carerId     String?
+  carer       User?    @relation("carer", fields: [carerId], references: [id], onDelete: Cascade)
+  inviteEmail String
+  tokenHash   String   @unique
+  relation    String   @default("family")
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([carerId])
+}
+
+model Cheer {
+  id        String    @id @default(cuid())
+  fromName  String
+  toUserId  String
+  to        User      @relation("cheerTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  message   String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@index([toUserId, createdAt])
+}
+
+/// Read-only report link for a doctor or dietitian. Only a hash of the token is stored.
+model DoctorShare {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model Group {
+  id        String        @id @default(cuid())
+  name      String
+  code      String        @unique
+  ownerId   String
+  createdAt DateTime      @default(now())
+  members   GroupMember[]
+}
+
+model GroupMember {
+  groupId  String
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt DateTime @default(now())
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+model Activity {
+  id      String   @id @default(cuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Local calendar day, stored as UTC midnight.
+  date    DateTime
+  kind    String
+  minutes Int
+  kcal    Float
+
+  @@index([userId, date])
+}
+
+/// A feast or occasion the user is preparing for (Onam sadya, wedding, Iftar...).
+model Occasion {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind   String
+  date   DateTime
+
+  @@index([userId, date])
 }

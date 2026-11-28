@@ -1,4 +1,4 @@
-import type { DeliveryResult, LabReport, MealEstimate, MealPlan } from "@fiteat/core";
+import type { DeliveryResult, GroceryList, LabReport, MealEstimate, MealPlan } from "@fiteat/core";
 import type { DeliveryTools } from "../delivery/client";
 import type { UserContext } from "../context";
 
@@ -22,6 +22,8 @@ export interface AIProvider {
   /** Estimates a meal from a photo, or from a text description alone when photo is null. */
   estimateMeal(photo: FileInput | null, hint: string | undefined, ctx: UserContext | null): Promise<MealEstimate>;
   generatePlan(ctx: UserContext, request?: string): Promise<MealPlan>;
+  /** One weekly shopping list for the plan, with local prices and where to buy. */
+  groceryList(ctx: UserContext, plan: MealPlan): Promise<GroceryList>;
   /** Streams the companion's reply as text chunks. */
   companionReply(ctx: UserContext, history: ChatTurn[]): AsyncIterable<string>;
   /** Uses read-only delivery-app tools (search, menus) to find meals that fit the user's day. */

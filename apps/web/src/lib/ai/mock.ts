@@ -1,4 +1,4 @@
-import type { DeliveryResult, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
+import type { DeliveryResult, GroceryList, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
 import type { UserContext } from "../context";
 import type { AIProvider, ChatTurn, FileInput } from "./types";
 
@@ -122,6 +122,29 @@ export const mockProvider: AIProvider = {
           plannedMeal(slot, i, ctx.macros.calories * SLOT_SHARE[slot], why),
         ),
       })),
+    };
+  },
+
+  async groceryList(ctx: UserContext): Promise<GroceryList> {
+    const veg = ["vegetarian", "vegan", "jain"].includes(ctx.profile.dietType);
+    const items: GroceryList["items"] = [
+      { name: "Matta rice", quantity: "3 kg", section: "grains", estimatedCost: 180, whereToBuy: "Supplyco or kirana store" },
+      { name: "Puttu podi / rice flour", quantity: "1 kg", section: "grains", estimatedCost: 70, whereToBuy: "kirana store" },
+      { name: "Kadala (black chana)", quantity: "500 g", section: "pulses", estimatedCost: 55, whereToBuy: "kirana store" },
+      { name: "Cherupayar (green gram)", quantity: "500 g", section: "pulses", estimatedCost: 65, whereToBuy: "kirana store" },
+      { name: "Cabbage, beans, carrot, cheera", quantity: "3 kg mixed", section: "vegetables", estimatedCost: 180, whereToBuy: "local vegetable market" },
+      { name: "Banana (nendran / robusta)", quantity: "1 dozen", section: "fruits", estimatedCost: 70, whereToBuy: "fruit stall" },
+      veg
+        ? { name: "Curd", quantity: "1 kg", section: "dairy", estimatedCost: 70, whereToBuy: "Milma booth" }
+        : { name: "Sardine (mathi) / mackerel (ayala)", quantity: "1 kg", section: "fish_meat_eggs", estimatedCost: 200, whereToBuy: "fish market" },
+      { name: "Eggs", quantity: "12", section: "fish_meat_eggs", estimatedCost: 84, whereToBuy: "kirana store" },
+      { name: "Coconut", quantity: "3", section: "other", estimatedCost: 105, whereToBuy: "local market" },
+      { name: "Coconut oil", quantity: "500 ml", section: "spices_oil", estimatedCost: 120, whereToBuy: "kirana store" },
+    ].filter((i) => !(veg && ctx.profile.dietType !== "eggetarian" && i.name === "Eggs")) as GroceryList["items"];
+    return {
+      items,
+      totalEstimatedCost: items.reduce((s, i) => s + (i.estimatedCost ?? 0), 0),
+      tips: ["Mock list. Set OPENROUTER_API_KEY for a list built from your actual plan.", "Sardines are among the cheapest sources of protein and omega-3.", "Buy vegetables from the weekly market for lower prices."],
     };
   },
 

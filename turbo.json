@@ -18,7 +18,10 @@
     "DELIVERY_MCP_AUTH",
     "DATABASE_POOL_MAX",
     "SIGNUP_CODE",
-    "DEFAULT_TIMEZONE"
+    "DEFAULT_TIMEZONE",
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
+    "LAB_BOOKING_URL"
   ],
   "tasks": {
     "build": {

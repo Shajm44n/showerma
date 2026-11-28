@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { AiNotice } from "@/components/AiNotice";
 import { CameraIcon, ImageIcon, PencilIcon } from "@/components/Icons";
+import { QuickAddFood } from "@/components/QuickAddFood";
+import { VoiceInput } from "@/components/VoiceInput";
 import { send } from "@/lib/fetcher";
+import type { MsgKey } from "@/lib/i18n";
 
 function defaultSlot(): MealSlot {
   const h = new Date().getHours();
@@ -15,11 +18,24 @@ function defaultSlot(): MealSlot {
   return "dinner";
 }
 
-const SLOT_LABEL: Record<MealSlot, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
-
 type Step = "choose" | "details" | "review";
 
-export function MealLogger({ initialSlot }: { initialSlot?: string }) {
+export function MealLogger({
+  initialSlot,
+  labels,
+  lang = "en",
+}: {
+  initialSlot?: string;
+  labels: Record<MsgKey, string>;
+  lang?: "en" | "ml";
+}) {
+  const L = labels;
+  const SLOT_LABEL: Record<MealSlot, string> = {
+    breakfast: L["slot.breakfast"],
+    lunch: L["slot.lunch"],
+    snack: L["slot.snack"],
+    dinner: L["slot.dinner"],
+  };
   const router = useRouter();
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
@@ -45,6 +61,18 @@ export function MealLogger({ initialSlot }: { initialSlot?: string }) {
     setPreview(URL.createObjectURL(file));
     setSaved(null);
     setStep("details");
+  }
+
+  /** Quick add from the Kerala food library: no AI call, straight to review. */
+  function addLibraryItem(item: FoodItem) {
+    setSaved(null);
+    setError(null);
+    setEstimate((est) =>
+      est
+        ? { ...est, title: `${est.title}, ${item.name}`, items: [...est.items, item] }
+        : { title: item.name, items: [item], confidence: "high", notes: "From FitEat's Kerala food library (approximate values for a typical home portion)." },
+    );
+    setStep("review");
   }
 
   function describeOnly() {
@@ -121,7 +149,7 @@ export function MealLogger({ initialSlot }: { initialSlot?: string }) {
       {saved && <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-700">✓ Logged “{saved}”.</p>}
 
       <div>
-        <span className="label">Which meal?</span>
+        <span className="label">{L["log.whichMeal"]}</span>
         <div className="grid grid-cols-4 gap-2">
           {MealSlot.options.map((s) => (
             <button
@@ -138,10 +166,17 @@ export function MealLogger({ initialSlot }: { initialSlot?: string }) {
       </div>
 
       {step === "choose" && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <BigChoice icon={<CameraIcon />} title="Take photo" sub="Use your camera" onClick={() => cameraInput.current?.click()} />
-          <BigChoice icon={<ImageIcon />} title="From gallery" sub="Pick a saved photo" onClick={() => galleryInput.current?.click()} />
-          <BigChoice icon={<PencilIcon />} title="Describe it" sub="No photo needed" onClick={describeOnly} />
+        <div className="space-y-4">
+          <QuickAddFood
+            lang={lang}
+            labels={{ quickAdd: L["log.quickAdd"], quickAddHint: L["log.quickAddHint"], servings: L["log.servings"] }}
+            onAdd={(item) => addLibraryItem(item)}
+          />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <BigChoice icon={<CameraIcon />} title={L["log.takePhoto"]} sub={L["log.useCamera"]} onClick={() => cameraInput.current?.click()} />
+            <BigChoice icon={<ImageIcon />} title={L["log.fromGallery"]} sub={L["log.pickPhoto"]} onClick={() => galleryInput.current?.click()} />
+            <BigChoice icon={<PencilIcon />} title={L["log.describe"]} sub={L["log.noPhoto"]} onClick={describeOnly} />
+          </div>
         </div>
       )}
 
@@ -152,7 +187,7 @@ export function MealLogger({ initialSlot }: { initialSlot?: string }) {
             <img src={preview} alt="Your meal" className="max-h-64 w-full rounded-2xl object-cover" />
           ) : null}
           <label className="block">
-            <span className="label">{photo ? "What is it? (optional, improves the estimate)" : "What did you eat?"}</span>
+            <span className="label">{photo ? "What is it? (optional, improves the estimate)" : L["log.whatDidYouEat"]}</span>
             <textarea
               className="input min-h-20"
               value={hint}
@@ -162,12 +197,17 @@ export function MealLogger({ initialSlot }: { initialSlot?: string }) {
               autoFocus={!photo}
             />
           </label>
+          <VoiceInput
+            defaultLang={lang}
+            labels={{ speak: L["log.speak"], listening: L["log.listening"] }}
+            onText={(text) => setHint((h) => (h.trim() ? `${h.trim()}, ${text}` : text))}
+          />
           <div className="flex gap-2">
             <button type="button" className="btn flex-1" onClick={analyse} disabled={busy || (!photo && !hint.trim())}>
-              {busy ? "Estimating…" : "Estimate calories"}
+              {busy ? "Estimating…" : L["log.estimate"]}
             </button>
             <button type="button" className="btn-secondary" onClick={reset} disabled={busy}>
-              Back
+              {L["log.back"]}
             </button>
           </div>
         </div>
@@ -223,6 +263,11 @@ export function MealLogger({ initialSlot }: { initialSlot?: string }) {
               </li>
             ))}
           </ul>
+          <QuickAddFood
+            lang={lang}
+            labels={{ quickAdd: "Add another dish", quickAddHint: L["log.quickAddHint"], servings: L["log.servings"] }}
+            onAdd={(item) => addLibraryItem(item)}
+          />
           <div className="rounded-xl bg-stone-100 p-3 text-sm font-medium">
             Total: {Math.round(totals.calories)} kcal · P {Math.round(totals.proteinG)} g · C {Math.round(totals.carbsG)} g · F {Math.round(totals.fatG)} g
           </div>
@@ -232,10 +277,10 @@ export function MealLogger({ initialSlot }: { initialSlot?: string }) {
           </label>
           <div className="flex gap-2">
             <button type="button" className="btn flex-1" onClick={log} disabled={busy || estimate.items.length === 0}>
-              Log meal
+              {L["log.logMeal"]}
             </button>
             <button type="button" className="btn-secondary" onClick={reset} disabled={busy}>
-              Cancel
+              {L["log.cancel"]}
             </button>
           </div>
         </div>

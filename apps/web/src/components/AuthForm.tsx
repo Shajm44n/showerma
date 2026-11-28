@@ -9,6 +9,7 @@ export function AuthForm({ mode, next, needsInvite }: { mode: "login" | "signup"
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [showPw, setShowPw] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,6 +22,7 @@ export function AuthForm({ mode, next, needsInvite }: { mode: "login" | "signup"
         email,
         password,
         ...(mode === "signup" && needsInvite ? { inviteCode } : {}),
+        ...(mode === "signup" ? { consent } : {}),
       });
       // Full navigation so every server component re-renders with the new session.
       window.location.href = res.hasProfile ? next : "/onboarding";
@@ -62,10 +64,30 @@ export function AuthForm({ mode, next, needsInvite }: { mode: "login" | "signup"
           <span className="mt-1 block text-xs text-stone-500">This test version is invite-only.</span>
         </label>
       )}
+      {isSignup && (
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" required className="mt-1 h-5 w-5 shrink-0 accent-brand-600" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>
+            I agree to the{" "}
+            <Link href="/privacy" target="_blank" className="text-brand-700 underline">
+              privacy notice
+            </Link>{" "}
+            and allow FitEat to process my health information (meals, weight, blood reports) to give me food guidance. I
+            understand FitEat gives AI suggestions, not medical advice.
+          </span>
+        </label>
+      )}
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <button className="btn w-full" disabled={busy}>
+      <button className="btn w-full" disabled={busy || (isSignup && !consent)}>
         {busy ? "Please wait…" : isSignup ? "Create account" : "Log in"}
       </button>
+      {!isSignup && (
+        <p className="text-center text-sm">
+          <Link href="/forgot-password" className="text-brand-700 underline">
+            Forgot password?
+          </Link>
+        </p>
+      )}
       <p className="text-center text-sm text-stone-600">
         {isSignup ? "Already have an account? " : "New to FitEat? "}
         <Link className="font-medium text-brand-700 underline" href={`/${isSignup ? "login" : "signup"}${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`}>

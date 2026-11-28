@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { LogoutButton } from "@/components/LogoutButton";
 import { db } from "@/lib/db";
 import { requireUserId } from "@/lib/page";
@@ -23,6 +25,38 @@ export default async function OnboardingPage() {
             <div className="truncate font-medium">{user?.email}</div>
           </div>
           <LogoutButton />
+        </section>
+      )}
+      {profile && (
+        <nav className="card mt-4 grid gap-2 sm:grid-cols-3" aria-label="More">
+          <Link href="/groups" className="btn-secondary">
+            👥 Group challenges
+          </Link>
+          <Link href="/report" className="btn-secondary">
+            🩺 Share with my doctor
+          </Link>
+          <Link href="/connect" className="btn-secondary">
+            🔌 Connect Claude / AI
+          </Link>
+        </nav>
+      )}
+      {profile && (
+        <section className="card mt-4 space-y-3">
+          <h2 className="font-semibold">Your data</h2>
+          <div className="flex flex-wrap gap-2">
+            <a href="/api/account/export" className="btn-secondary">
+              Download my data
+            </a>
+            <a href="/privacy" className="btn-secondary">
+              Privacy notice
+            </a>
+          </div>
+          <details>
+            <summary className="cursor-pointer text-sm text-red-700">Delete my account</summary>
+            <div className="mt-3">
+              <DeleteAccount />
+            </div>
+          </details>
         </section>
       )}
     </div>
