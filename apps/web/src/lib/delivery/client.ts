@@ -41,7 +41,8 @@ export async function isConnected(userId: string, provider: DeliveryProviderId) 
   return Boolean(row?.tokens);
 }
 
-export async function connectDelivery(userId: string, provider: DeliveryProviderId, origin: string): Promise<DeliveryTools> {
+/** Opens an authenticated MCP connection to one of the user's Swiggy servers (all tools). */
+export async function openMcp(userId: string, provider: DeliveryProviderId, origin: string) {
   const cfg = DELIVERY_PROVIDERS[provider];
   if (!(await isConnected(userId, provider))) throw new DeliveryNotConnectedError(`Connect ${cfg.name} first.`);
 
@@ -56,8 +57,24 @@ export async function connectDelivery(userId: string, provider: DeliveryProvider
     if (authProvider?.authorizationUrl) throw new DeliveryNotConnectedError(`Your ${cfg.name} login expired. Connect again.`);
     throw err;
   }
-
   const { tools } = await client.listTools();
+  return { client, tools };
+}
+
+/** Plain text of an MCP tool result (structured content as JSON if there is no text). */
+export function resultText(raw: unknown): string {
+  const res = raw as { content?: unknown; structuredContent?: unknown; isError?: boolean };
+  const content = (res.content ?? []) as { type: string; text?: string }[];
+  const text = content
+    .map((c) => (c.type === "text" ? c.text : `[${c.type}]`))
+    .join("\n")
+    .trim();
+  return (res.isError ? `Error: ${text}` : text) || JSON.stringify(res.structuredContent ?? {});
+}
+
+export async function connectDelivery(userId: string, provider: DeliveryProviderId, origin: string): Promise<DeliveryTools> {
+  const { client, tools } = await openMcp(userId, provider, origin);
+
   const list: ToolDef[] = tools.filter(isReadOnlyTool).map((t) => ({
     name: t.name,
     description: (t.description ?? "").slice(0, 1000),
@@ -70,13 +87,7 @@ export async function connectDelivery(userId: string, provider: DeliveryProvider
     list,
     async call(name, args) {
       if (!allowed.has(name)) return `Tool "${name}" is not available. FitEat can only search and read menus.`;
-      const res = await client.callTool({ name, arguments: args });
-      const content = (res.content ?? []) as { type: string; text?: string }[];
-      const text = content
-        .map((c) => (c.type === "text" ? c.text : `[${c.type}]`))
-        .join("\n")
-        .trim();
-      const out = (res.isError ? `Error: ${text}` : text) || JSON.stringify(res.structuredContent ?? {});
+      const out = resultText(await client.callTool({ name, arguments: args }));
       return out.length > MAX_TOOL_OUTPUT ? `${out.slice(0, MAX_TOOL_OUTPUT)}\n…(truncated)` : out;
     },
     close: () => client.close(),

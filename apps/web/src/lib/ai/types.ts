@@ -1,5 +1,6 @@
 import type { DeliveryResult, GroceryList, LabReport, MealEstimate, MealPlan, PlannedMeal, Recipe } from "@fiteat/core";
 import type { DeliveryTools } from "../delivery/client";
+import type { GroceryChoiceInput } from "./prompts";
 import type { UserContext } from "../context";
 
 export interface FileInput {
@@ -24,6 +25,8 @@ export interface AIProvider {
   generatePlan(ctx: UserContext, request?: string): Promise<MealPlan>;
   /** One weekly shopping list for the plan, with local prices and where to buy. */
   groceryList(ctx: UserContext, plan: MealPlan): Promise<GroceryList>;
+  /** Picks the best store product (and pack count) for each grocery item from search results. */
+  chooseGroceryProducts(ctx: UserContext, items: GroceryChoiceInput[]): Promise<GroceryChoice[]>;
   /** A healthy home recipe for a planned dish, one serving = the planned portion. */
   recipe(ctx: UserContext, meal: RecipeRequest): Promise<Recipe>;
   /** Streams the companion's reply as text chunks. */
@@ -40,3 +43,10 @@ export interface DeliveryRequest {
 export class AIError extends Error {}
 
 export type RecipeRequest = Pick<PlannedMeal, "dish" | "slot" | "portion" | "calories" | "proteinG">;
+
+export interface GroceryChoice {
+  item: string;
+  productId: string | null;
+  count: number;
+  reason: string;
+}

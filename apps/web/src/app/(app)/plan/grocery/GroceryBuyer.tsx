@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AskClaude } from "@/components/AskClaude";
 import { send } from "@/lib/fetcher";
+import { InstamartPanel } from "./InstamartPanel";
 
 const SECTIONS: Record<GrocerySection, string> = {
   vegetables: "🥬 Vegetables",
@@ -47,6 +48,7 @@ export function GroceryBuyer({
   lang: initialLang,
   weekBudget,
   claudePrompt,
+  instamartConnected,
 }: {
   items: GroceryItem[];
   pantry: string[];
@@ -56,6 +58,7 @@ export function GroceryBuyer({
   lang: "en" | "ml";
   weekBudget: number | null;
   claudePrompt: string;
+  instamartConnected: boolean;
 }) {
   const [pantry, setPantry] = useState(new Set(initialPantry));
   const [lang, setLang] = useState(initialLang);
@@ -190,9 +193,10 @@ export function GroceryBuyer({
 
       <section className="card space-y-3">
         <h2 className="text-lg font-semibold">⚡ Quick delivery apps</h2>
+        <InstamartPanel connected={instamartConnected} currency={currency} weekBudget={weekBudget} />
         <p className="text-sm text-stone-600">
-          Let your Claude find each item on Swiggy Instamart with real prices and send them back here. You place the order yourself
-          in the app. Or tap <b>Find online</b> on any item to search Instamart, Blinkit, Zepto or BigBasket.
+          Or let your own Claude find each item on Instamart and send the prices back here, or tap <b>Find online</b> on any item to
+          search Instamart, Blinkit, Zepto or BigBasket.
         </p>
         <AskClaude prompt={claudePrompt} label="Price my list on Instamart with Claude" />
         <p className="text-xs text-stone-500">

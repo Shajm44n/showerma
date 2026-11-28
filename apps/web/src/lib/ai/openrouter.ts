@@ -17,13 +17,16 @@ import { z } from "zod";
 import type { UserContext } from "../context";
 import {
   AiDeliveryResult,
+  AiGroceryChoice,
   AiGroceryList,
   AiRecipe,
   AiLabReport,
   AiMealEstimate,
   AiMealPlan,
   companionSystem,
+  GROCERY_CHOICE_SYSTEM,
   GROCERY_SYSTEM,
+  groceryChoiceUser,
   RECIPE_SYSTEM,
   recipeUser,
   groceryUser,
@@ -288,6 +291,16 @@ export const openRouterProvider: AIProvider = {
       maxOutputTokens: 8000,
     });
     return GroceryListSchema.parse(out);
+  },
+
+  async chooseGroceryProducts(ctx, items) {
+    const out = await structured(AiGroceryChoice, "grocery_choice", {
+      system: GROCERY_CHOICE_SYSTEM,
+      parts: [{ type: "input_text", text: groceryChoiceUser(ctx, items) }],
+      models: openRouterConfig().textModels,
+      maxOutputTokens: 6000,
+    });
+    return out.choices;
   },
 
   async recipe(ctx, meal): Promise<Recipe> {

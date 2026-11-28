@@ -15,13 +15,16 @@ import {
 import { z } from "zod";
 import type { UserContext } from "../context";
 import {
+  AiGroceryChoice,
   AiGroceryList,
   AiRecipe,
   AiLabReport,
   AiMealEstimate,
   AiMealPlan,
   companionSystem,
+  GROCERY_CHOICE_SYSTEM,
   GROCERY_SYSTEM,
+  groceryChoiceUser,
   RECIPE_SYSTEM,
   recipeUser,
   groceryUser,
@@ -125,6 +128,16 @@ export const claudeProvider: AIProvider = {
       maxTokens: 16000,
     });
     return GroceryListSchema.parse(out);
+  },
+
+  async chooseGroceryProducts(ctx, items) {
+    const out = await parse(AiGroceryChoice, {
+      system: GROCERY_CHOICE_SYSTEM,
+      content: [{ type: "text", text: groceryChoiceUser(ctx, items) }],
+      effort: "low",
+      maxTokens: 8000,
+    });
+    return out.choices;
   },
 
   async recipe(ctx, meal): Promise<Recipe> {

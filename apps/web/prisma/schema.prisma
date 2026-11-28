@@ -44,6 +44,7 @@ model User {
   recipes   Recipe[]
   pantry    PantryItem[]
   shops     Shop[]
+  cartActions CartAction[]
 }
 
 model WeightEntry {
@@ -336,4 +337,18 @@ model Shop {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+/// Audit trail of every change FitEat makes to a user's grocery-app cart (it never checks out).
+model CartAction {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider  String
+  /// Lines FitEat added: { id, name, quantity, price }[]
+  lines     Json
+  total     Float
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

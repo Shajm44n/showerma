@@ -21,7 +21,9 @@
     "DEFAULT_TIMEZONE",
     "RESEND_API_KEY",
     "EMAIL_FROM",
-    "LAB_BOOKING_URL"
+    "LAB_BOOKING_URL",
+    "SWIGGY_INSTAMART_MCP_URL",
+    "INSTAMART_CART_LIMIT"
   ],
   "tasks": {
     "build": {

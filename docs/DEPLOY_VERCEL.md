@@ -70,6 +70,10 @@ Each delivery search uses about 3 to 6 OpenRouter requests, out of the 50 free r
 
 Zomato is not supported: its MCP terms say it doesn't allow third-party apps right now.
 
+## 6b. Optional: fill Swiggy Instamart carts
+
+Instamart uses the same Swiggy login and the same whitelisted `/callback` URL as Swiggy Food (step 6), so one Swiggy approval covers both. Until then, users can still price their list on Instamart through their own Claude (step 7). Optional: `INSTAMART_CART_LIMIT` caps what FitEat adds in one go (rupees).
+
 ## 7. Optional: Claude + Zomato (easiest way to order)
 
 Zomato and Swiggy already allow **Claude**. In FitEat, open **Order food → Set up Claude + Zomato** (or the plug icon). It walks you through it:

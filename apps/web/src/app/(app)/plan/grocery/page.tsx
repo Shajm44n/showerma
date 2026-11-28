@@ -3,18 +3,21 @@ import Link from "next/link";
 import { AiNotice } from "@/components/AiNotice";
 import { groceryPrompt } from "@/lib/claudePrompt";
 import { db } from "@/lib/db";
+import { isConnected } from "@/lib/delivery/client";
 import { requireContext } from "@/lib/page";
 import { GroceryBuyer } from "./GroceryBuyer";
 import { GroceryButton } from "./GroceryButton";
 
 export const metadata = { title: "Grocery list · FitEat" };
 
-export default async function GroceryPage() {
+export default async function GroceryPage({ searchParams }: { searchParams: Promise<{ connected?: string; error?: string }> }) {
   const { userId, ctx } = await requireContext();
-  const [latest, pantry, shops] = await Promise.all([
+  const { connected, error } = await searchParams;
+  const [latest, pantry, shops, instamartConnected] = await Promise.all([
     db.mealPlan.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } }),
     db.pantryItem.findMany({ where: { userId }, select: { name: true } }),
     db.shop.findMany({ where: { userId }, orderBy: { createdAt: "asc" } }),
+    isConnected(userId, "instamart"),
   ]);
   const parsed = GroceryListSchema.safeParse(latest?.grocery);
   const list = parsed.success ? parsed.data : null;
@@ -29,6 +32,9 @@ export default async function GroceryPage() {
         <h1 className="text-2xl font-bold">Weekly grocery list</h1>
         <p className="text-sm text-stone-600">Everything for this week&apos;s plan, with local prices, and easy ways to buy it.</p>
       </div>
+
+      {connected === "instamart" && !error && <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-700">Connected to Swiggy Instamart.</p>}
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {!latest ? (
         <p className="card text-sm">
@@ -50,6 +56,7 @@ export default async function GroceryPage() {
             lang={ctx.profile.language}
             weekBudget={ctx.profile.dailyBudget ? ctx.profile.dailyBudget * 7 : null}
             claudePrompt={groceryPrompt(ctx, toBuy(list, pantryNames))}
+            instamartConnected={instamartConnected}
           />
           {list.tips.length > 0 && (
             <section className="card">

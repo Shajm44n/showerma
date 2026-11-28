@@ -1,6 +1,7 @@
 import type { DeliveryResult, GroceryList, Recipe, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
 import type { UserContext } from "../context";
-import type { AIProvider, ChatTurn, FileInput, RecipeRequest } from "./types";
+import type { GroceryChoiceInput } from "./prompts";
+import type { AIProvider, ChatTurn, FileInput, GroceryChoice, RecipeRequest } from "./types";
 
 /**
  * Offline provider with realistic canned data. Used when ANTHROPIC_API_KEY is not set,
@@ -146,6 +147,17 @@ export const mockProvider: AIProvider = {
       totalEstimatedCost: items.reduce((s, i) => s + (i.estimatedCost ?? 0), 0),
       tips: ["Mock list. Set OPENROUTER_API_KEY for a list built from your actual plan.", "Sardines are among the cheapest sources of protein and omega-3.", "Buy vegetables from the weekly market for lower prices."],
     };
+  },
+
+  async chooseGroceryProducts(_ctx: UserContext, items: GroceryChoiceInput[]): Promise<GroceryChoice[]> {
+    // Demo: the candidate sharing most words with the item name, then the cheapest; one pack.
+    const words = (s: string) => new Set(s.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2));
+    return items.map((i) => {
+      const want = words(i.item);
+      const score = (name: string) => [...words(name)].filter((w) => want.has(w)).length;
+      const best = [...i.candidates].sort((a, b) => score(b.name) - score(a.name) || a.price - b.price)[0];
+      return { item: i.item, productId: best?.id ?? null, count: 1, reason: best ? "Closest match at the lowest price (demo choice)" : "No match found" };
+    });
   },
 
   async recipe(ctx: UserContext, meal: RecipeRequest): Promise<Recipe> {

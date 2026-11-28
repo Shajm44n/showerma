@@ -1,9 +1,16 @@
-/** Food delivery MCP servers FitEat can read from. Only Swiggy allows third-party builders today. */
+/** Swiggy MCP servers FitEat connects to. Only Swiggy allows third-party builders today. */
 export const DELIVERY_PROVIDERS = {
   swiggy: {
     name: "Swiggy Food",
     // Official endpoint: https://github.com/Swiggy/swiggy-mcp-server-manifest
     url: () => process.env.SWIGGY_FOOD_MCP_URL ?? "https://mcp.swiggy.com/food",
+    returnTo: "/delivery",
+  },
+  instamart: {
+    name: "Swiggy Instamart",
+    // Official endpoint (same manifest): https://mcp.swiggy.com/im
+    url: () => process.env.SWIGGY_INSTAMART_MCP_URL ?? "https://mcp.swiggy.com/im",
+    returnTo: "/plan/grocery",
   },
 } as const;
 
@@ -22,6 +29,7 @@ export const deliveryAuthDisabled = () => process.env.DELIVERY_MCP_AUTH === "non
  */
 export function oauthRedirectUrl(provider: DeliveryProviderId, origin: string): string {
   if (process.env.DELIVERY_OAUTH_REDIRECT_URL) return process.env.DELIVERY_OAUTH_REDIRECT_URL;
-  // Swiggy's whitelist includes http://localhost/callback, so it uses the /callback path.
-  return provider === "swiggy" ? `${origin}/callback` : `${origin}/api/delivery/${provider}/callback`;
+  // Swiggy's whitelist includes http://localhost/callback, so every Swiggy server uses /callback
+  // (the OAuth state tells the callback which one).
+  return provider === "swiggy" || provider === "instamart" ? `${origin}/callback` : `${origin}/api/delivery/${provider}/callback`;
 }

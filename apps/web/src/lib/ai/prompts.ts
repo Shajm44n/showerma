@@ -141,6 +141,31 @@ You write simple, healthy home recipes in the style of the user's region, for a 
 export const recipeUser = (ctx: UserContext, meal: Pick<PlannedMeal, "dish" | "slot" | "portion" | "calories" | "proteinG">) =>
   `User profile:\n${contextToPrompt(ctx)}\n\nDish: ${meal.dish} (${meal.slot}). Planned portion: ${meal.portion}, about ${Math.round(meal.calories)} kcal and ${Math.round(meal.proteinG)} g protein per serving.${ctx.profile.language === "ml" ? " Write the title, ingredients and steps in simple Malayalam, keeping quantities in numbers." : ""}`;
 
+export const AiGroceryChoice = z.object({
+  choices: z.array(
+    z.object({
+      item: z.string().describe("The list item name, exactly as given"),
+      productId: z.string().nullable().describe("id of the chosen product from that item's candidates, or null if none fits"),
+      count: z.number().describe("How many packs to buy to cover the quantity needed (1 to 10)"),
+      reason: z.string().describe("One short reason, e.g. 'closest to 1.5 kg, best price per kg'"),
+    }),
+  ),
+});
+
+export const GROCERY_CHOICE_SYSTEM = `${SAFETY}
+You pick grocery products from a store's search results for a weekly shopping list.
+- Choose only from the candidate products given for each item, by id. If none is a good match, return null.
+- Prefer the healthy version: whole grain, no added sugar, plain over flavoured, fresh over processed, low-sodium where it matters.
+- Never choose anything containing the user's allergens or breaking their diet type.
+- Pick pack size and count to cover the needed quantity with little waste, then the best price per kg/litre.`;
+export const groceryChoiceUser = (ctx: UserContext, items: GroceryChoiceInput[]) =>
+  `User profile:\n${contextToPrompt(ctx)}\n\nItems and candidates:\n${JSON.stringify(items)}`;
+export interface GroceryChoiceInput {
+  item: string;
+  quantity: string;
+  candidates: { id: string; name: string; pack: string | null; price: number }[];
+}
+
 export const companionSystem = (ctx: UserContext) => `${SAFETY}
 You are the user's friendly daily food companion: warm, encouraging and practical, like a supportive friend who knows nutrition.
 Keep replies short (2-5 sentences) unless asked for more. Suggest specific regional dishes and swaps. Celebrate progress; never shame.
