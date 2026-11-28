@@ -1,4 +1,6 @@
 import {
+  mealAllowances,
+  type SlotAllowance,
   bmi,
   activityBonus,
   budgetStatus,
@@ -41,11 +43,13 @@ export interface UserContext {
   todayDate: string;
   plan: MealPlan | null;
   today: {
-    meals: { slot: string; title: string; calories: number }[];
+    meals: { slot: string; title: string; calories: number; cost: number | null }[];
     progress: ReturnType<typeof dailyProgress>;
   };
   weights: { date: string; weightKg: number }[];
   budget: BudgetStatus;
+  /** Today's calories and budget split per meal, so one meal can't use up the whole day. */
+  allowances: SlotAllowance[];
 }
 
 /** The user's time zone (from their device at onboarding), else DEFAULT_TIMEZONE, else India. */
@@ -103,11 +107,12 @@ export async function buildUserContext(userId: string): Promise<UserContext | nu
     todayDate: today,
     plan: plan.success ? plan.data : null,
     today: {
-      meals: meals.map((m) => ({ slot: m.slot, title: m.title, calories: Math.round(m.calories) })),
+      meals: meals.map((m) => ({ slot: m.slot, title: m.title, calories: Math.round(m.calories), cost: m.cost })),
       progress: dailyProgress(sumNutrients(meals), macros),
     },
     weights: weights.map((w) => ({ date: w.date.toISOString().slice(0, 10), weightKg: w.weightKg })).reverse(),
     budget: budgetStatus(p.dailyBudget, meals.reduce((sum, m) => sum + (m.cost ?? 0), 0), p.currency),
+    allowances: mealAllowances({ targetCalories: macros.calories, dailyBudget: p.dailyBudget ?? null, meals }),
   };
 }
 
@@ -130,6 +135,17 @@ export function contextToPrompt(ctx: UserContext): string {
     b.daily === null
       ? `Food budget: not set (currency ${b.currency}).`
       : `Daily food budget: ${formatMoney(b.daily, b.currency)}; spent today ${formatMoney(b.spentToday, b.currency)}; remaining ${formatMoney(b.remaining ?? 0, b.currency)}.`,
+  );
+  lines.push(
+    "Per-meal allowance today (never use the whole day's calories or budget on one meal): " +
+      ctx.allowances
+        .map((a) =>
+          a.logged
+            ? `${a.slot}: eaten ${a.eatenCalories} of ~${a.plannedCalories} kcal${a.plannedBudget !== null ? `, spent ${formatMoney(a.spent, b.currency)} of ~${formatMoney(a.plannedBudget, b.currency)}` : ""}`
+            : `${a.slot}: up to ~${a.calories} kcal${a.budget !== null ? ` and ~${formatMoney(a.budget, b.currency)}` : ""}`,
+        )
+        .join("; ") +
+      ".",
   );
   if (ctx.labs) {
     const abnormal = ctx.labs.flags.filter((f) => f.status !== "normal");

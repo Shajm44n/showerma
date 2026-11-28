@@ -1,3 +1,4 @@
+import { allowanceFor, slotForHour } from "@fiteat/core";
 import type { DeliveryResult, GroceryList, Recipe, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
 import type { UserContext } from "../context";
 import type { GroceryChoiceInput } from "./prompts";
@@ -191,23 +192,29 @@ export const mockProvider: AIProvider = {
 
   companionReply(ctx: UserContext, history: ChatTurn[]) {
     const last = history.at(-1)?.content ?? "";
-    const eaten = ctx.today.progress.find((p) => p.key === "calories");
-    const remaining = Math.max(0, (eaten?.target ?? 0) - (eaten?.eaten ?? 0));
+    const hour = new Date().getHours();
+    const slot = slotForHour(hour);
+    const a = allowanceFor(ctx.allowances, slot);
+    const budget = a.budget !== null ? ` and about ₹${a.budget}` : "";
+    const pick =
+      slot === "snack"
+        ? "a handful of roasted chana and a black chaya: crunchy, high protein, about ₹20 from any bakery"
+        : ctx.labs?.constraints.includes("low_gi")
+          ? "a bowl of sprouts chaat with lime: high fibre, kind to your sugar levels, about ₹40 from any chaat stall or 10 minutes at home"
+          : "puttu with kadala curry: protein, fibre, and very Kerala, about ₹60 at a local hotel or ₹25 to make at home";
     const text =
-      `Hi ${ctx.profile.name}! (mock companion) You asked: "${last.slice(0, 120)}". ` +
-      `You have about ${remaining} kcal left today out of ${ctx.macros.calories}. ` +
-      (ctx.labs?.constraints.includes("low_gi")
-        ? "Since your sugar markers are a bit high, a fibre-rich snack like sprouts chaat is a good pick. "
-        : "A protein-rich snack like roasted chana keeps you full. ") +
-      "Set OPENROUTER_API_KEY to chat with the real companion.";
-    return streamText(text);
+      `Okay ${ctx.profile.name}, quick consult (demo mode, so I'm working from a script). ` +
+      `You asked: "${last.slice(0, 100)}". ` +
+      `For ${slot} you've got roughly ${a.calories} kcal${budget} to play with, so let's not spend the whole day's budget on one plate. ` +
+      `My pick: ${pick}. ` +
+      "Set OPENROUTER_API_KEY and I'll stop reading from cue cards.";    return streamText(text);
   },
 
   async suggestDelivery(ctx, tools, req): Promise<DeliveryResult> {
     // Exercise the delivery connection so demo mode shows whether it works.
     const search = tools.list.find((t) => /search/i.test(t.name));
     const sample = search ? await tools.call(search.name, { query: req.craving || "healthy meals" }) : "";
-    const remaining = ctx.budget.remaining ?? 300;
+    const remaining = allowanceFor(ctx.allowances, req.slot).budget ?? 200;
     return {
       notes: `Mock suggestions (set OPENROUTER_API_KEY for real ones).${sample ? ` The delivery app answered a search (${sample.length} characters).` : ""}`,
       suggestions: [

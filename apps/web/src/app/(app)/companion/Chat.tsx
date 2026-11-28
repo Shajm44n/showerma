@@ -1,63 +1,160 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MicIcon } from "@/components/Icons";
+import { canSpeak, speak, stopSpeaking, useSpeechRecognition, type SpeechLang } from "@/lib/speech";
 
 interface Msg {
   role: "user" | "assistant";
   content: string;
 }
 
-const STARTERS = [
-  "What should I eat for dinner tonight, and where can I get it?",
-  "A high-protein snack under ₹50?",
-  "How am I doing this week?",
-];
+type Mode = "idle" | "listening" | "thinking" | "speaking";
+const TALK_BACK_KEY = "fiteat.talkBack";
 
-export function Chat({ name, initial, prefill }: { name: string; initial: Msg[]; prefill?: string }) {
+export function Chat({
+  name,
+  initial,
+  prefill,
+  starters,
+  lang = "en",
+}: {
+  name: string;
+  initial: Msg[];
+  prefill?: string;
+  starters: string[];
+  lang?: SpeechLang;
+}) {
   const [messages, setMessages] = useState<Msg[]>(initial);
   const [input, setInput] = useState(prefill ?? "");
   const [busy, setBusy] = useState(false);
+  const [talkBack, setTalkBack] = useState(false);
+  const [ttsOk, setTtsOk] = useState(false);
+  const [conversation, setConversation] = useState(false);
+  const [mode, setMode] = useState<Mode>("idle");
   const bottom = useRef<HTMLDivElement>(null);
+  const speech = useSpeechRecognition();
+  const convoRef = useRef(false);
+
+  useEffect(() => {
+    // Browser-only settings, read after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTtsOk(canSpeak());
+    try {
+      setTalkBack(localStorage.getItem(TALK_BACK_KEY) === "1");
+    } catch {
+      /* private mode */
+    }
+    return () => stopSpeaking();
+  }, []);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  async function sendMessage(text: string) {
-    const message = text.trim();
-    if (!message || busy) return;
-    setInput("");
-    setBusy(true);
-    setMessages((m) => [...m, { role: "user", content: message }, { role: "assistant", content: "" }]);
-    const append = (chunk: string) =>
-      setMessages((m) => {
-        const copy = [...m];
-        const last = copy[copy.length - 1]!;
-        copy[copy.length - 1] = { ...last, content: last.content + chunk };
-        return copy;
+  const sendMessage = useCallback(
+    async (text: string): Promise<string> => {
+      const message = text.trim();
+      if (!message) return "";
+      setInput("");
+      setBusy(true);
+      setMode("thinking");
+      setMessages((m) => [...m, { role: "user", content: message }, { role: "assistant", content: "" }]);
+      let reply = "";
+      const append = (chunk: string) => {
+        reply += chunk;
+        setMessages((m) => {
+          const copy = [...m];
+          const last = copy[copy.length - 1]!;
+          copy[copy.length - 1] = { ...last, content: last.content + chunk };
+          return copy;
+        });
+      };
+      try {
+        const res = await fetch("/api/companion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message }),
+        });
+        if (!res.ok || !res.body) {
+          const data = await res.json().catch(() => ({}));
+          append((data as { error?: string }).error ?? "Sorry, something went wrong.");
+          return reply;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          append(decoder.decode(value, { stream: true }));
+        }
+      } catch {
+        append("Sorry, I couldn't reach the server.");
+      } finally {
+        setBusy(false);
+        setMode("idle");
+      }
+      return reply;
+    },
+    [],
+  );
+
+  /** Send, then (optionally) read the reply aloud, then (in conversation mode) listen again. */
+  const exchange = useCallback(
+    async (text: string, opts: { speakReply: boolean }) => {
+      const reply = await sendMessage(text);
+      if (!reply || !opts.speakReply) return;
+      setMode("speaking");
+      speak(reply, lang, () => {
+        setMode("idle");
+        if (convoRef.current) listenOnce(true);
       });
+    },
+    // listenOnce is defined below and stable for the component's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sendMessage, lang],
+  );
+
+  function listenOnce(inConversation: boolean) {
+    stopSpeaking();
+    setMode("listening");
+    speech.start(lang, (heard) => {
+      setMode("idle");
+      void exchange(heard, { speakReply: inConversation || talkBack });
+    });
+  }
+
+  // Leave "listening" when recognition stops without text (silence or error).
+  useEffect(() => {
+    if (!speech.listening && mode === "listening") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMode("idle");
+      if (convoRef.current && speech.error) endConversation();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speech.listening]);
+
+  function startConversation() {
+    convoRef.current = true;
+    setConversation(true);
+    listenOnce(true);
+  }
+  function endConversation() {
+    convoRef.current = false;
+    setConversation(false);
+    speech.cancel();
+    stopSpeaking();
+    setMode("idle");
+  }
+
+  function toggleTalkBack() {
+    const next = !talkBack;
+    setTalkBack(next);
+    if (!next) stopSpeaking();
     try {
-      const res = await fetch("/api/companion", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message }),
-      });
-      if (!res.ok || !res.body) {
-        const data = await res.json().catch(() => ({}));
-        append((data as { error?: string }).error ?? "Sorry, something went wrong.");
-        return;
-      }
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        append(decoder.decode(value, { stream: true }));
-      }
+      localStorage.setItem(TALK_BACK_KEY, next ? "1" : "0");
     } catch {
-      append("Sorry, I couldn't reach the server.");
-    } finally {
-      setBusy(false);
+      /* ignore */
     }
   }
 
@@ -67,22 +164,46 @@ export function Chat({ name, initial, prefill }: { name: string; initial: Msg[];
     if (res.ok) setMessages([]);
   }
 
+  const status: Record<Mode, string> = {
+    idle: conversation ? "Your turn: tap the mic" : "",
+    listening: "Listening…",
+    thinking: "Thinking…",
+    speaking: "Speaking… tap to interrupt",
+  };
+
   return (
-    <div className="card flex h-[calc(100dvh-16rem)] min-h-80 flex-col sm:h-[65vh]">
-      {messages.length > 0 && (
-        <div className="-mt-1 mb-2 flex justify-end">
+    <div className="card flex h-[calc(100dvh-15rem)] min-h-96 flex-col sm:h-[68vh]">
+      <div className="-mt-1 mb-2 flex items-center justify-between gap-2">
+        {ttsOk ? (
+          <button
+            type="button"
+            onClick={toggleTalkBack}
+            aria-pressed={talkBack}
+            className={`rounded-lg px-2 py-1.5 text-sm ${talkBack ? "bg-brand-50 font-medium text-brand-700" : "text-stone-500 hover:bg-stone-100"}`}
+            data-testid="talk-back"
+          >
+            {talkBack ? "🔊 Talks back" : "🔇 Talk back off"}
+          </button>
+        ) : (
+          <span />
+        )}
+        {messages.length > 0 && (
           <button type="button" className="rounded-lg px-2 py-1.5 text-sm text-stone-500 hover:bg-stone-100" onClick={clearChat} disabled={busy}>
             🗑 Clear chat
           </button>
-        </div>
-      )}
-      <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+        )}
+      </div>
+
+      <div className="flex-1 space-y-3 overflow-y-auto pr-1" aria-live="polite">
         {messages.length === 0 && (
-          <div className="text-sm text-stone-600">
-            <p>Hi {name}! I&apos;m here every day to help you eat well. Try:</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {STARTERS.map((s) => (
-                <button key={s} className="btn-secondary text-left" onClick={() => sendMessage(s)}>
+          <div className="space-y-3 text-sm text-stone-700">
+            <p>
+              Hi {name}. Think of me as your food consultant on call: I know your targets, budget, plan and blood report, and
+              I&apos;ll give you straight answers (with the occasional joke). Type, or tap the mic and just talk.
+            </p>
+            <div className="flex flex-wrap gap-2" data-testid="starters">
+              {starters.map((s) => (
+                <button key={s} type="button" className="btn-secondary !min-h-10 text-left text-sm" onClick={() => void exchange(s, { speakReply: talkBack })}>
                   {s}
                 </button>
               ))}
@@ -100,20 +221,72 @@ export function Chat({ name, initial, prefill }: { name: string; initial: Msg[];
             </div>
           </div>
         ))}
+        {mode === "listening" && (speech.finalText || speech.interim) && (
+          <div className="flex justify-end">
+            <div className="max-w-[85%] rounded-2xl border border-dashed border-brand-500 px-4 py-2 text-[15px] text-stone-600" data-testid="live-transcript">
+              {speech.finalText} <span className="text-stone-400">{speech.interim}</span>
+            </div>
+          </div>
+        )}
         <div ref={bottom} />
       </div>
-      <form
-        className="mt-3 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void sendMessage(input);
-        }}
-      >
-        <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Message your companion" maxLength={2000} />
-        <button className="btn" disabled={busy || !input.trim()}>
-          Send
+
+      {(status[mode] || speech.error) && (
+        <p className={`mt-2 text-center text-sm ${speech.error ? "text-red-700" : "text-brand-700"}`} aria-live="polite" data-testid="chat-status">
+          {speech.error && mode === "idle" ? speech.error : status[mode]}
+        </p>
+      )}
+
+      {conversation ? (
+        <div className="mt-3 flex items-center justify-center gap-4" data-testid="conversation">
+          <button
+            type="button"
+            onClick={() => (mode === "speaking" ? (stopSpeaking(), listenOnce(true)) : mode === "listening" ? speech.stop() : listenOnce(true))}
+            disabled={mode === "thinking"}
+            aria-label={mode === "listening" ? "Stop listening" : "Speak"}
+            className={`relative flex h-16 w-16 items-center justify-center rounded-full text-white shadow-lg ${mode === "listening" ? "bg-red-500" : "bg-brand-600"} disabled:opacity-50`}
+          >
+            {mode === "listening" && <span className="absolute inset-0 animate-ping rounded-full bg-red-400 opacity-60" aria-hidden />}
+            <span className="relative scale-150">
+              <MicIcon />
+            </span>
+          </button>
+          <button type="button" className="btn-secondary" onClick={endConversation}>
+            End conversation
+          </button>
+        </div>
+      ) : (
+        <form
+          className="mt-3 flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void exchange(input, { speakReply: talkBack });
+          }}
+        >
+          {speech.supported && (
+            <button
+              type="button"
+              onClick={() => (mode === "listening" ? speech.stop() : listenOnce(false))}
+              disabled={busy}
+              aria-label={mode === "listening" ? "Stop listening" : "Speak your message"}
+              aria-pressed={mode === "listening"}
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${mode === "listening" ? "bg-red-500 text-white" : "bg-brand-50 text-brand-700"}`}
+              data-testid="chat-mic"
+            >
+              <MicIcon />
+            </button>
+          )}
+          <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask your food consultant" maxLength={2000} aria-label="Message" />
+          <button className="btn" disabled={busy || !input.trim()}>
+            Send
+          </button>
+        </form>
+      )}
+      {!conversation && speech.supported && ttsOk && (
+        <button type="button" className="mt-2 text-center text-sm font-medium text-brand-700" onClick={startConversation} data-testid="start-conversation">
+          🎙 Talk it through, hands-free
         </button>
-      </form>
+      )}
     </div>
   );
 }

@@ -7,3 +7,5 @@ export * from "./progress";
 export * from "./foods";
 export * from "./lifestyle";
 export * from "./shopping";
+export * from "./allowance";
+export * from "./voice";

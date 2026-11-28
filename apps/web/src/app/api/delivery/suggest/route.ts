@@ -1,4 +1,4 @@
-import { MealSlot, rankDeliverySuggestions } from "@fiteat/core";
+import { allowanceFor, MealSlot, rankDeliverySuggestions } from "@fiteat/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAI } from "@/lib/ai";
@@ -31,13 +31,14 @@ export const POST = route(async (req: Request) => {
   }
   try {
     const result = await getAI().suggestDelivery(ctx, tools, { slot: body.slot, craving: body.craving || undefined });
-    const calories = ctx.today.progress.find((p) => p.key === "calories");
+    // Rank against this meal's share of the day, not everything that's left.
+    const allowance = allowanceFor(ctx.allowances, body.slot);
     const ranked = rankDeliverySuggestions(result.suggestions, {
-      remainingBudget: ctx.budget.remaining,
-      remainingCalories: (calories?.target ?? 0) - (calories?.eaten ?? 0),
+      remainingBudget: allowance.budget,
+      remainingCalories: allowance.calories,
       allergies: ctx.profile.allergies,
     });
-    return NextResponse.json({ suggestions: ranked, notes: result.notes, budget: ctx.budget });
+    return NextResponse.json({ suggestions: ranked, notes: result.notes, budget: ctx.budget, allowance });
   } finally {
     await tools.close().catch(() => {});
   }

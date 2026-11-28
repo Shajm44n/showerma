@@ -1,12 +1,13 @@
 "use client";
 
-import { MealSlot, sumNutrients, type FoodItem, type MealEstimate } from "@fiteat/core";
+import { allowanceFor, formatMoney, MealSlot, sumNutrients, type FoodItem, type MealEstimate, type SlotAllowance } from "@fiteat/core";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { AiNotice } from "@/components/AiNotice";
-import { CameraIcon, ImageIcon, PencilIcon } from "@/components/Icons";
+import { CameraIcon, ImageIcon, MicIcon, PencilIcon } from "@/components/Icons";
 import { QuickAddFood } from "@/components/QuickAddFood";
 import { VoiceInput } from "@/components/VoiceInput";
+import { VoiceSheet, type VoiceResult } from "@/components/VoiceSheet";
 import { send } from "@/lib/fetcher";
 import type { MsgKey } from "@/lib/i18n";
 
@@ -24,10 +25,17 @@ export function MealLogger({
   initialSlot,
   labels,
   lang = "en",
+  allowances = [],
+  currency = "INR",
+  voice = false,
 }: {
   initialSlot?: string;
   labels: Record<MsgKey, string>;
   lang?: "en" | "ml";
+  allowances?: SlotAllowance[];
+  currency?: string;
+  /** Open the voice sheet straight away (from the Today shortcut). */
+  voice?: boolean;
 }) {
   const L = labels;
   const SLOT_LABEL: Record<MealSlot, string> = {
@@ -54,6 +62,7 @@ export function MealLogger({
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [cost, setCost] = useState("");
   const [saved, setSaved] = useState<string | null>(null);
+  const [voiceOpen, setVoiceOpen] = useState(voice);
 
   function pickPhoto(file: File | undefined) {
     if (!file) return;
@@ -93,13 +102,14 @@ export function MealLogger({
     setError(null);
   }
 
-  async function analyse() {
+  async function analyse(spoken?: string) {
     setBusy(true);
     setError(null);
     try {
       const form = new FormData();
-      if (photo) form.set("photo", photo);
-      if (hint.trim()) form.set("hint", hint.trim());
+      const text = spoken ?? hint;
+      if (photo && spoken === undefined) form.set("photo", photo);
+      if (text.trim()) form.set("hint", text.trim());
       const res = await send<{ estimate: MealEstimate; photoPath: string | null }>("/api/meals/estimate", form);
       setEstimate(res.estimate);
       setPhotoPath(res.photoPath);
@@ -109,6 +119,19 @@ export function MealLogger({
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Voice: set the meal and price heard, then estimate straight away. */
+  async function fromVoice(r: VoiceResult) {
+    setPhoto(null);
+    setPreview(null);
+    setSaved(null);
+    if (r.slot) setSlot(r.slot);
+    if (r.cost) setCost(String(r.cost));
+    setHint(r.text);
+    setStep("details");
+    await analyse(r.text);
+    setVoiceOpen(false);
   }
 
   function updateItem(i: number, patch: Partial<FoodItem>) {
@@ -165,8 +188,26 @@ export function MealLogger({
         </div>
       </div>
 
+      <VoiceSheet open={voiceOpen} onClose={() => setVoiceOpen(false)} onDone={fromVoice} lang={lang} slotLabels={SLOT_LABEL} busy={busy} />
+
       {step === "choose" && (
         <div className="space-y-4">
+          <button
+            type="button"
+            onClick={() => setVoiceOpen(true)}
+            data-testid="voice-open"
+            className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-brand-600 p-4 text-left text-white shadow-md transition active:scale-[0.98]"
+          >
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/20">
+              <span className="scale-150">
+                <MicIcon />
+              </span>
+            </span>
+            <span>
+              <span className="block text-lg font-semibold">{lang === "ml" ? "പറഞ്ഞ് ചേർക്കുക" : "Say it"}</span>
+              <span className="block text-sm text-white/85">{lang === "ml" ? "എന്ത് കഴിച്ചു എന്ന് മലയാളത്തിലോ ഇംഗ്ലീഷിലോ പറയൂ" : "Tell me what you ate, in Malayalam or English"}</span>
+            </span>
+          </button>
           <QuickAddFood
             lang={lang}
             labels={{ quickAdd: L["log.quickAdd"], quickAddHint: L["log.quickAddHint"], servings: L["log.servings"] }}
@@ -203,7 +244,7 @@ export function MealLogger({
             onText={(text) => setHint((h) => (h.trim() ? `${h.trim()}, ${text}` : text))}
           />
           <div className="flex gap-2">
-            <button type="button" className="btn flex-1" onClick={analyse} disabled={busy || (!photo && !hint.trim())}>
+            <button type="button" className="btn flex-1" onClick={() => analyse()} disabled={busy || (!photo && !hint.trim())}>
               {busy ? "Estimating…" : L["log.estimate"]}
             </button>
             <button type="button" className="btn-secondary" onClick={reset} disabled={busy}>
@@ -271,6 +312,7 @@ export function MealLogger({
           <div className="rounded-xl bg-stone-100 p-3 text-sm font-medium">
             Total: {Math.round(totals.calories)} kcal · P {Math.round(totals.proteinG)} g · C {Math.round(totals.carbsG)} g · F {Math.round(totals.fatG)} g
           </div>
+          {allowances.length > 0 && <MealShare a={allowanceFor(allowances, slot)} kcal={totals.calories} cost={cost ? Number(cost) : null} label={SLOT_LABEL[slot]} currency={currency} />}
           <label className="block">
             <span className="label">What did it cost? (optional, counts toward today&apos;s budget)</span>
             <input className="input" type="number" inputMode="decimal" min={0} value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
@@ -304,5 +346,20 @@ function BigChoice({ icon, title, sub, onClick }: { icon: React.ReactNode; title
         <span className="block text-sm text-stone-500">{sub}</span>
       </span>
     </button>
+  );
+}
+
+/** How this meal compares with its share of the day. */
+function MealShare({ a, kcal, cost, label, currency }: { a: SlotAllowance; kcal: number; cost: number | null; label: string; currency: string }) {
+  const kcalRoom = a.calories;
+  const overKcal = kcal > kcalRoom * 1.1;
+  const overBudget = cost !== null && a.budget !== null && cost > a.budget;
+  return (
+    <p className={`rounded-xl p-3 text-sm ${overKcal || overBudget ? "bg-amber-50 text-amber-900" : "bg-brand-50 text-brand-700"}`} data-testid="meal-share">
+      {label} share{a.logged ? " left" : ""}: up to {kcalRoom} kcal{a.budget !== null ? ` · ${formatMoney(a.budget, currency)}` : ""}.{" "}
+      {overKcal || overBudget
+        ? "This is more than this meal's share, so your next meals will be smaller. That's fine once in a while."
+        : "Nicely within this meal's share."}
+    </p>
   );
 }

@@ -44,8 +44,8 @@ export function SuggestionCard({
         {Math.round(s.estimatedFatG)} g
       </p>
       <div className="flex flex-wrap gap-1">
-        <Badge ok={s.withinBudget} yes="Within budget" no="Over budget" />
-        <Badge ok={s.withinCalories} yes="Fits calories" no="Over calories" />
+        <Badge ok={s.withinBudget} yes="Within meal budget" no="Over meal budget" />
+        <Badge ok={s.withinCalories} yes="Fits this meal" no="Too big for this meal" />
         {s.allergenWarnings.map((a) => (
           <span key={a} className="chip bg-red-100 text-red-700">
             May contain {a}

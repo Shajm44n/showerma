@@ -1,11 +1,11 @@
-import { formatMoney, type MealSlot } from "@fiteat/core";
+import { allowanceFor, formatMoney, type MealSlot } from "@fiteat/core";
 import { DismissCheers } from "@/app/(app)/family/FamilyForms";
 import Link from "next/link";
 import { AiNotice } from "@/components/AiNotice";
 import { BadgeCelebration } from "@/components/BadgeCelebration";
 import { CalorieRing } from "@/components/CalorieRing";
 import { Glp1Card, OccasionCard, RetestCard } from "@/components/HealthCards";
-import { BagIcon, ChatIcon } from "@/components/Icons";
+import { BagIcon, ChatIcon, MicIcon } from "@/components/Icons";
 import { LabFlags } from "@/components/LabFlags";
 import { WeightChart } from "@/components/WeightChart";
 import { db } from "@/lib/db";
@@ -139,6 +139,7 @@ export default async function DashboardPage() {
             const logged = ctx.today.meals.filter((m) => m.slot === slot);
             const planned = todayPlan?.meals.find((m) => m.slot === slot);
             const kcal = logged.reduce((s, m) => s + m.calories, 0);
+            const share = allowanceFor(ctx.allowances, slot);
             return (
               <li key={slot} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-stone-100 text-xl" aria-hidden>
@@ -147,7 +148,15 @@ export default async function DashboardPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="font-medium">{label}</span>
-                    {logged.length > 0 && <span className="text-sm text-stone-600">{kcal} kcal</span>}
+                    {logged.length > 0 ? (
+                      <span className={`text-sm ${share.status === "over" ? "font-medium text-amber-700" : "text-stone-600"}`}>
+                        {kcal} / {share.plannedCalories} kcal
+                      </span>
+                    ) : (
+                      <span className="text-xs text-stone-500" data-testid={`allowance-${slot}`}>
+                        ≤ {share.calories} kcal{share.budget !== null ? ` · ${money(share.budget)}` : ""}
+                      </span>
+                    )}
                   </div>
                   {logged.length > 0 ? (
                     <div className="truncate text-sm text-stone-500">{logged.map((m) => m.title).join(", ")}</div>
@@ -177,6 +186,14 @@ export default async function DashboardPage() {
           </div>
         )}
       </section>
+
+      <Link
+        href="/meals?voice=1"
+        className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-brand-600 font-semibold text-white shadow-sm"
+        data-testid="today-voice"
+      >
+        <MicIcon /> {p.language === "ml" ? "എന്ത് കഴിച്ചു? പറയൂ" : "Say what you ate"}
+      </Link>
 
       <div className="grid grid-cols-2 gap-2">
         <Link href="/delivery" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white font-medium">

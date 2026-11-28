@@ -1,3 +1,4 @@
+import { mealAllowances } from "@fiteat/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -156,6 +157,7 @@ describe("delivery agent", () => {
   const ctx = {
     profile: { allergies: [] },
     budget: { remaining: 300, currency: "INR" },
+    allowances: mealAllowances({ targetCalories: 1800, dailyBudget: 400, meals: [] }),
   } as never;
   const suggestion = {
     restaurant: "Udupi Grand",

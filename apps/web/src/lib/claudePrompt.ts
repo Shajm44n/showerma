@@ -1,4 +1,4 @@
-import { CONSTRAINT_GUIDANCE, formatMoney, type MealSlot } from "@fiteat/core";
+import { allowanceFor, CONSTRAINT_GUIDANCE, formatMoney, type MealSlot } from "@fiteat/core";
 import type { UserContext } from "./context";
 
 /**
@@ -6,13 +6,12 @@ import type { UserContext } from "./context";
  * FitEat connector isn't added; with the connector, Claude also saves the picks back to FitEat.
  */
 export function deliveryPrompt(ctx: UserContext, slot: MealSlot, app: "Zomato" | "Swiggy" = "Zomato", craving?: string): string {
-  const cal = ctx.today.progress.find((p) => p.key === "calories");
-  const kcalLeft = Math.max(0, Math.round((cal?.target ?? 0) - (cal?.eaten ?? 0)));
+  const a = allowanceFor(ctx.allowances, slot);
   const p = ctx.profile;
-  const budget = ctx.budget.remaining === null ? "" : ` and ${formatMoney(ctx.budget.remaining, ctx.budget.currency)}`;
+  const budget = a.budget === null ? "" : ` and up to ${formatMoney(a.budget, ctx.budget.currency)} including delivery`;
   const lines = [
     `Find me a healthy ${slot} on ${app}${craving ? ` (I'm in the mood for ${craving})` : ""} near ${[p.region, p.country].filter(Boolean).join(", ")}.`,
-    `I have about ${kcalLeft} kcal${budget} left today. Diet: ${p.dietType}.${p.allergies.length ? ` Allergic to: ${p.allergies.join(", ")}.` : ""}`,
+    `For this ${slot} I have about ${a.calories} kcal${budget} (the rest of my day is for my other meals). Diet: ${p.dietType}.${p.allergies.length ? ` Allergic to: ${p.allergies.join(", ")}.` : ""}`,
   ];
   if (ctx.labs?.constraints.length) {
     lines.push(`From my blood report: ${ctx.labs.constraints.slice(0, 4).map((c) => CONSTRAINT_GUIDANCE[c]).join(" ")}`);

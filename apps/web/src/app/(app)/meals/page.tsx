@@ -5,8 +5,8 @@ import { recentMeals, requireContext } from "@/lib/page";
 const KEYS: MsgKey[] = ["slot.breakfast", "slot.lunch", "slot.snack", "slot.dinner", "log.title", "log.whichMeal", "log.takePhoto", "log.useCamera", "log.fromGallery", "log.pickPhoto", "log.describe", "log.noPhoto", "log.quickAdd", "log.quickAddHint", "log.whatDidYouEat", "log.estimate", "log.back", "log.logMeal", "log.cancel", "log.speak", "log.listening", "log.servings"];
 import { MealLogger } from "./MealLogger";
 
-export default async function MealsPage({ searchParams }: { searchParams: Promise<{ slot?: string }> }) {
-  const { slot } = await searchParams;
+export default async function MealsPage({ searchParams }: { searchParams: Promise<{ slot?: string; voice?: string }> }) {
+  const { slot, voice } = await searchParams;
   const { userId, ctx } = await requireContext();
   const meals = await recentMeals(userId, 7);
   const currency = ctx.profile.currency;
@@ -16,7 +16,14 @@ export default async function MealsPage({ searchParams }: { searchParams: Promis
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{labels["log.title"]}</h1>
       <section className="card">
-        <MealLogger initialSlot={slot} labels={labels} lang={ctx.profile.language} />
+        <MealLogger
+          initialSlot={slot}
+          labels={labels}
+          lang={ctx.profile.language}
+          allowances={ctx.allowances}
+          currency={currency}
+          voice={voice === "1"}
+        />
       </section>
       <section className="card">
         <h2 className="mb-3 font-semibold">Last 7 days</h2>

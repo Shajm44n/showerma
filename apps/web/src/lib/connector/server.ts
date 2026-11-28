@@ -1,4 +1,6 @@
 import {
+  allowanceFor,
+  slotForHour,
   DeliverySuggestionSchema,
   formatMoney,
   GroceryListSchema,
@@ -11,7 +13,7 @@ import {
 } from "@fiteat/core";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { buildUserContext, contextToPrompt, type UserContext } from "../context";
+import { buildUserContext, contextToPrompt, userTimeZone, type UserContext } from "../context";
 import { db } from "../db";
 
 const DISCLAIMER =
@@ -41,6 +43,14 @@ function todayStatus(ctx: UserContext) {
         ? { set: false, currency: b.currency }
         : { set: true, currency: b.currency, daily: b.daily, spent: b.spentToday, left: b.remaining },
     mealsLoggedToday: ctx.today.meals,
+    perMeal: ctx.allowances.map((a) => ({
+      meal: a.slot,
+      eaten: a.logged,
+      caloriesAllowed: a.calories,
+      budgetAllowed: a.budget,
+      usualShare: { calories: a.plannedCalories, budget: a.plannedBudget },
+    })),
+    rule: "Suggest food for one meal within that meal's allowance (perMeal), never the whole day's remaining calories or budget.",
     disclaimer: DISCLAIMER,
   };
 }
@@ -144,10 +154,12 @@ export function buildFitEatMcpServer(userId: string) {
       await db.externalSuggestion.create({
         data: { userId, source, slot: slot ?? null, suggestions: clean, notes: notes ?? "" },
       });
-      const cal = ctx.today.progress.find((p) => p.key === "calories");
+      // Check against this meal's allowance (by the given slot, or the time of day).
+      const hour = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: userTimeZone(ctx.profile) }));
+      const allowance = allowanceFor(ctx.allowances, slot ?? slotForHour(hour));
       const ranked = rankDeliverySuggestions(clean, {
-        remainingBudget: ctx.budget.remaining,
-        remainingCalories: (cal?.target ?? 0) - (cal?.eaten ?? 0),
+        remainingBudget: allowance.budget,
+        remainingCalories: allowance.calories,
         allergies: ctx.profile.allergies,
       });
       return text({

@@ -341,7 +341,7 @@ export const openRouterProvider: AIProvider = {
     const fnTools = tools.list.map((t) => ({ type: "function", name: t.name, description: t.description, parameters: t.parameters }));
     const input: unknown[] = [
       { role: "system", content: deliverySystem(ctx) },
-      { role: "user", content: deliveryUser(req.slot, req.craving) },
+      { role: "user", content: deliveryUser(ctx, req.slot, req.craving) },
     ];
     const gathered: string[] = [];
 
@@ -381,7 +381,7 @@ export const openRouterProvider: AIProvider = {
     const data = gathered.join("\n\n");
     const raw = await structured(AiDeliveryResult, "delivery_suggestions", {
       system: deliverySystem(ctx),
-      parts: `${deliveryUser(req.slot, req.craving)}\n\nData from the delivery app:\n${data.length > 40000 ? data.slice(-40000) : data}\n\n${DELIVERY_FINAL}`,
+      parts: `${deliveryUser(ctx, req.slot, req.craving)}\n\nData from the delivery app:\n${data.length > 40000 ? data.slice(-40000) : data}\n\n${DELIVERY_FINAL}`,
       models: cfg.textModels,
       maxOutputTokens: 4000,
     });

@@ -1,6 +1,6 @@
 "use client";
 
-import { MealSlot, type BudgetStatus, type RankedSuggestion } from "@fiteat/core";
+import { formatMoney, MealSlot, type BudgetStatus, type RankedSuggestion, type SlotAllowance } from "@fiteat/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AiNotice } from "@/components/AiNotice";
@@ -12,6 +12,7 @@ interface Result {
   suggestions: RankedSuggestion[];
   notes: string;
   budget: BudgetStatus;
+  allowance?: SlotAllowance;
 }
 
 function defaultSlot(): MealSlot {
@@ -128,6 +129,18 @@ export function DeliveryFinder(props: {
       {result && (
         <div className="space-y-3">
           <AiNotice />
+          {result.allowance && (
+            <p className="rounded-xl bg-stone-50 p-3 text-sm" data-testid="meal-allowance">
+              For this {result.allowance.slot}: up to <b>{result.allowance.calories} kcal</b>
+              {result.allowance.budget !== null && (
+                <>
+                  {" "}
+                  and <b>{formatMoney(result.allowance.budget, result.budget.currency)}</b>
+                </>
+              )}
+              . The rest of today is kept for your other meals.
+            </p>
+          )}
           {result.notes && <p className="text-sm text-stone-600">{result.notes}</p>}
           {result.suggestions.length === 0 && <p className="text-sm text-stone-600">No suitable meals found. Try another craving.</p>}
           <div className="grid gap-4 md:grid-cols-2">
