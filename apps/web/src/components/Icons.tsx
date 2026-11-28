@@ -28,3 +28,6 @@ export const ImageIcon = () => (
 export const PencilIcon = () => (
   <svg {...base} aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
 );
+export const PlugIcon = () => (
+  <svg {...base} aria-hidden><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" /></svg>
+);

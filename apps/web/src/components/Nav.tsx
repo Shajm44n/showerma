@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BagIcon, CalendarIcon, CameraIcon, ChatIcon, HeartIcon, HomeIcon, UserIcon } from "./Icons";
+import { BagIcon, CalendarIcon, CameraIcon, ChatIcon, HeartIcon, HomeIcon, PlugIcon, UserIcon } from "./Icons";
 
 /** Main destinations: bottom tab bar on phones, top bar on larger screens. */
 const TABS = [
@@ -14,6 +14,7 @@ const TABS = [
 ];
 const SECONDARY = [
   { href: "/health", label: "Health", Icon: HeartIcon },
+  { href: "/connect", label: "Connect AI", Icon: PlugIcon },
   { href: "/onboarding", label: "Profile", Icon: UserIcon },
 ];
 

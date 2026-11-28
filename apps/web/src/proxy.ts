@@ -19,5 +19,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except the unlock page/API, Next.js assets and the favicon.
-  matcher: ["/((?!unlock|api/unlock|_next/static|_next/image|favicon.ico).*)"],
+  // api/mcp authenticates with its own connector key.
+  matcher: ["/((?!unlock|api/unlock|api/mcp|_next/static|_next/image|favicon.ico).*)"],
 };

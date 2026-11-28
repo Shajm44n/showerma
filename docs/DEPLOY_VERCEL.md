@@ -61,11 +61,27 @@ Swiggy only lets approved apps log in. Its whitelist includes `http://localhost/
 2. Ask Swiggy to whitelist `https://<your-vercel-domain>/callback` as an OAuth redirect URI.
 3. Once approved, open **Delivery → Connect Swiggy Food** and sign in with your phone number and OTP.
 
-Until then, the Connect button returns to the page with an error that Swiggy did not accept the app's address.
+Until then, Swiggy shows "Oops, Vercel isn't whitelisted yet". Use step 7 (Claude + Swiggy) meanwhile.
 
 Each delivery search uses about 3 to 6 OpenRouter requests, out of the 50 free requests per day.
 
 Zomato is not supported: its MCP terms say it doesn't allow third-party apps right now.
+
+## 7. Optional: Claude + Zomato/Swiggy (works without Swiggy/Zomato approval)
+
+Swiggy and Zomato already allow **Claude** to sign in, so this works today:
+
+1. In FitEat, open **Connect AI** (plug icon) and tap **Create connector key**. Copy the key; it's shown once.
+2. In Claude (claude.ai or the app), go to **Settings → Connectors → Add custom connector**.
+   - Name: `FitEat`
+   - URL: `https://<your-vercel-domain>/api/mcp`
+   - Authentication: **No sign in**
+   - Request header: `Authorization` = `Bearer fiteat_…`
+   Claude's free plan allows one custom connector ([Claude help](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)).
+3. Add Zomato and/or Swiggy to Claude. On the free plan, use the Claude Desktop config shown on the Connect AI page; on paid plans, add them as custom connectors.
+4. Ask Claude: *"Using FitEat, check what I have left today, find a healthy dinner on Zomato within my budget, and send the best 3 to FitEat."*
+
+`/api/mcp` is not behind the passcode; it requires the connector key instead. Revoke a key on the Connect AI page at any time.
 
 ## Good to know
 

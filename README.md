@@ -16,6 +16,7 @@
 | **Meal photo log** | Snap a meal. You get an editable estimate of items, portions, kcal and macros, then log it. Today's intake is tracked against the targets. |
 | **Daily budget** | Set a daily food budget. Plans show an estimated home-cooking cost per meal, logged meals can record what you paid, and the dashboard shows what's left. |
 | **Delivery picks (Swiggy)** | Connect your Swiggy account (phone + OTP). FitEat searches Swiggy restaurants and menus through Swiggy's official [MCP server](https://github.com/Swiggy/swiggy-mcp-server-manifest) and suggests meals that fit your remaining budget, calories, diet, allergies and blood-report constraints. It's **read-only**: cart, order and payment tools are never exposed to the AI, and you order in the Swiggy app. |
+| **Connect your AI (Claude + Zomato/Swiggy)** | FitEat is also an MCP server (`/api/mcp`). Add it to your own Claude account as a custom connector (works on Claude's free plan) with a personal key from **Connect AI**. Claude reads your calories, budget, diet and blood-report limits from FitEat, searches Zomato or Swiggy with their official connectors, and sends its picks and meals back into FitEat (**Order → From your AI assistant**). |
 | **Companion** | A streaming chat that knows your profile, labs, plan and what you ate today. It suggests swaps, offers encouragement and checks in on you. |
 | Workouts, Recipes | Placeholders for the next iterations. |
 

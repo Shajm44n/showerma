@@ -21,6 +21,8 @@ model User {
   plans     MealPlan[]
   messages  ChatMessage[]
   delivery  DeliveryConnection[]
+  connectorKeys ConnectorKey[]
+  externalSuggestions ExternalSuggestion[]
 }
 
 model WeightEntry {
@@ -110,4 +112,34 @@ model DeliveryConnection {
   updatedAt    DateTime @updatedAt
 
   @@unique([userId, provider])
+}
+
+/// Key that lets the user's own AI assistant (e.g. a Claude custom connector) use FitEat's MCP server.
+/// Only a SHA-256 hash is stored; the key is shown once when created.
+model ConnectorKey {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  keyHash    String    @unique
+  /// Last characters of the key, to recognise it in the UI.
+  hint       String
+  label      String
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+}
+
+/// Food suggestions sent back to FitEat by the user's AI assistant (e.g. found on Zomato).
+model ExternalSuggestion {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  /// e.g. "zomato", "swiggy", "other"
+  source    String
+  slot      String?
+  /// DeliverySuggestion[] from @fiteat/core
+  suggestions Json
+  notes     String   @default("")
+
+  @@index([userId, createdAt])
 }
