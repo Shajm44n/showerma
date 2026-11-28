@@ -1,4 +1,4 @@
-import { GrocerySection, LabMarkerCode, MealSlot, type MealPlan } from "@fiteat/core";
+import { GrocerySection, LabMarkerCode, MealSlot, type MealPlan, type PlannedMeal } from "@fiteat/core";
 import { z } from "zod";
 import { contextToPrompt, type UserContext } from "../context";
 
@@ -118,6 +118,28 @@ You turn a 7-day meal plan into one weekly grocery list for a home kitchen.
 - Respect allergies and diet type.`;
 export const groceryUser = (ctx: UserContext, plan: MealPlan) =>
   `User profile:\n${contextToPrompt(ctx)}\n\nMeal plan:\n${plan.days.map((d) => `${d.day}: ${d.meals.map((m) => `${m.slot} ${m.dish} (${m.portion})`).join("; ")}`).join("\n")}`;
+
+export const AiRecipe = z.object({
+  title: z.string(),
+  servings: z.number().describe("How many servings this recipe makes (usually the family size, 2 to 4)"),
+  servingSize: z.string().describe("One serving, matching the user's planned portion"),
+  timeMinutes: z.number(),
+  equipment: z.array(z.string()),
+  ingredients: z.array(z.object({ name: z.string(), quantity: z.string().describe("Grams/ml plus a home measure, e.g. '200 g (1 cup)'"), note: z.string().nullable() })),
+  steps: z.array(z.object({ text: z.string(), minutes: z.number().nullable().describe("Timer for this step, or null") })),
+  healthySwaps: z.array(z.string()).describe("2 to 4 ways this version is healthier than the usual one"),
+  perServing: z.object({ calories: z.number(), proteinG: z.number(), carbsG: z.number(), fatG: z.number(), fiberG: z.number() }),
+  healthNotes: z.array(z.string()).describe("Short notes linking the dish to the user's goal or blood report constraints"),
+});
+
+export const RECIPE_SYSTEM = `${SAFETY}
+You write simple, healthy home recipes in the style of the user's region, for a home kitchen with everyday equipment (pressure cooker, kadai, tawa, mixie).
+- Keep the dish authentic, but cook it the healthier way: measured oil (prefer 1-2 tsp per serving), less salt and sugar, more vegetables or pulses, whole grains such as matta rice or broken wheat where they suit the dish.
+- One serving must match the planned portion and be within 10% of the planned calories and close to the planned protein.
+- Follow every dietary constraint from the blood report, the diet type and allergies.
+- Use ingredients sold in local shops, with common local names. Steps must be short, numbered actions a beginner can follow.`;
+export const recipeUser = (ctx: UserContext, meal: Pick<PlannedMeal, "dish" | "slot" | "portion" | "calories" | "proteinG">) =>
+  `User profile:\n${contextToPrompt(ctx)}\n\nDish: ${meal.dish} (${meal.slot}). Planned portion: ${meal.portion}, about ${Math.round(meal.calories)} kcal and ${Math.round(meal.proteinG)} g protein per serving.${ctx.profile.language === "ml" ? " Write the title, ingredients and steps in simple Malayalam, keeping quantities in numbers." : ""}`;
 
 export const companionSystem = (ctx: UserContext) => `${SAFETY}
 You are the user's friendly daily food companion: warm, encouraging and practical, like a supportive friend who knows nutrition.

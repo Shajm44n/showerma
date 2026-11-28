@@ -240,6 +240,11 @@ export const GroceryItemSchema = z.object({
   section: GrocerySection,
   estimatedCost: z.number().min(0).nullable(),
   whereToBuy: z.string().nullable(),
+  /** A real product and price found in a store (e.g. by the user's Claude on Instamart). */
+  found: z
+    .object({ product: z.string(), price: z.number().min(0), source: z.string(), url: z.string().nullable().default(null) })
+    .nullable()
+    .default(null),
 });
 export type GroceryItem = z.infer<typeof GroceryItemSchema>;
 
@@ -250,3 +255,29 @@ export const GroceryListSchema = z.object({
   tips: z.array(z.string()),
 });
 export type GroceryList = z.infer<typeof GroceryListSchema>;
+
+// ---------------------------------------------------------------------------
+// Home recipes
+
+export const RecipeSchema = z.object({
+  title: z.string().min(1),
+  servings: z.number().min(1).max(12),
+  /** What one serving is, matching the planned portion. */
+  servingSize: z.string(),
+  timeMinutes: z.number().min(1).max(600),
+  equipment: z.array(z.string()),
+  ingredients: z.array(z.object({ name: z.string().min(1), quantity: z.string(), note: z.string().nullable().default(null) })).min(1),
+  steps: z.array(z.object({ text: z.string().min(1), minutes: z.number().min(0).max(240).nullable().default(null) })).min(1),
+  /** Healthier choices compared with the usual way of making it. */
+  healthySwaps: z.array(z.string()),
+  perServing: z.object({
+    calories: z.number().min(0).max(3000),
+    proteinG: z.number().min(0).max(300),
+    carbsG: z.number().min(0).max(500),
+    fatG: z.number().min(0).max(300),
+    fiberG: z.number().min(0).max(100),
+  }),
+  /** Notes tied to the user's goal or blood report. */
+  healthNotes: z.array(z.string()),
+});
+export type Recipe = z.infer<typeof RecipeSchema>;

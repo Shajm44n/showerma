@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AiNotice } from "@/components/AiNotice";
 import { db } from "@/lib/db";
 import { requireContext, WEEKDAYS } from "@/lib/page";
+import { cookHref } from "@/lib/recipes";
 import { GeneratePlan } from "./GeneratePlan";
 
 export default async function PlanPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
@@ -95,6 +96,9 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                 </dl>
 
                 <div className="flex flex-wrap gap-2 pt-1">
+                  <Link className="btn" href={cookHref(m)} data-testid="plan-cook">
+                    👩‍🍳 Cook it
+                  </Link>
                   <Link
                     className="btn-secondary"
                     href={`/delivery?slot=${m.slot}&craving=${encodeURIComponent(m.dish)}`}

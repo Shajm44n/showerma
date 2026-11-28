@@ -31,7 +31,9 @@
 | **Weekly grocery list** | One shopping list for the plan, grouped by section, with local prices, where to buy and money-saving tips. |
 | **Group challenges** | Create a group (office, family, residents' association; up to 50) and share the 6-letter code. Ranked by streak and points, never weight. |
 | **Your data** | Consent at signup (recorded with version), password reset by email, download all data (JSON), delete account (also at `/delete-account` for Play Store), and a draft privacy notice at `/privacy` (needs lawyer review). |
-| Workouts, Recipes | Placeholders for the next iterations. |
+| **Cook at home** | Every planned dish has a healthy home recipe (measured oil, more vegetables, lab-aware notes) scaled to your portion, a big-text step-by-step cook mode with timers that keeps the screen on, and "I cooked it" to log a serving. Recipes are cached per dish. |
+| **Buy the ingredients** | On the weekly grocery list: tick what you already have; send each of your own shops (kirana, vegetables, fish) only what it sells on WhatsApp, in English or Malayalam; search any item on Instamart, Blinkit, Zepto or BigBasket; or let your own Claude price the list on Swiggy Instamart and send real products and prices back (`get_grocery_list`, `save_grocery_prices`). FitEat never places orders. |
+| Workouts | Placeholder for a next iteration. |
 
 The four AI tasks (reading blood reports, estimating meals, creating plans, the companion chat) use **free [OpenRouter](https://openrouter.ai) models** when `OPENROUTER_API_KEY` is set. They try a priority list of free models and fall back to `openrouter/free`. Without a key everything runs in **demo mode** with a built-in mock AI. Claude is also supported (`ANTHROPIC_API_KEY`).
 

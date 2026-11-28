@@ -23,3 +23,15 @@ export function deliveryPrompt(ctx: UserContext, slot: MealSlot, app: "Zomato" |
   );
   return lines.join("\n");
 }
+
+/** Ask Claude to price the week's grocery list on Instamart (or another store) and send prices back. */
+export function groceryPrompt(ctx: UserContext, items: { name: string; quantity: string }[], store = "Swiggy Instamart"): string {
+  const p = ctx.profile;
+  const budget = p.dailyBudget ? ` My weekly food budget is about ${formatMoney(p.dailyBudget * 7, p.currency)}.` : "";
+  return [
+    `Find these groceries on ${store} for delivery to my address in ${[p.region, p.country].filter(Boolean).join(", ")}.${budget} Diet: ${p.dietType}.${p.allergies.length ? ` Allergic to: ${p.allergies.join(", ")}.` : ""}`,
+    ...items.map((i) => `- ${i.name}: ${i.quantity}`),
+    "Pick the best-value healthy option for each (no added sugar, no maida-heavy or fried snacks; whole grains where possible) and show the product, pack size and price, plus the total.",
+    "If the FitEat connector is available, send the products and prices to FitEat with save_grocery_prices. Don't place an order; I'll check out myself.",
+  ].join("\n");
+}

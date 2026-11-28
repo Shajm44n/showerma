@@ -41,6 +41,9 @@ model User {
   activities Activity[]
   occasions Occasion[]
   externalSuggestions ExternalSuggestion[]
+  recipes   Recipe[]
+  pantry    PantryItem[]
+  shops     Shop[]
 }
 
 model WeightEntry {
@@ -293,4 +296,44 @@ model Occasion {
   date   DateTime
 
   @@index([userId, date])
+}
+
+/// AI home recipe, cached per user, dish and language.
+model Recipe {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Dish name + calorie band, see recipeKey()
+  dishKey   String
+  lang      String
+  /// Recipe from @fiteat/core
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@unique([userId, dishKey, lang])
+}
+
+/// Things the user already has at home (left off the shopping list).
+model PantryItem {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Lower-cased item name
+  name      String
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, name])
+}
+
+/// The user's own local shops, for sending the list on WhatsApp.
+model Shop {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String
+  /// ShopKind from @fiteat/core
+  kind      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

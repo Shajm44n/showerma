@@ -1,6 +1,6 @@
-import type { DeliveryResult, GroceryList, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
+import type { DeliveryResult, GroceryList, Recipe, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
 import type { UserContext } from "../context";
-import type { AIProvider, ChatTurn, FileInput } from "./types";
+import type { AIProvider, ChatTurn, FileInput, RecipeRequest } from "./types";
 
 /**
  * Offline provider with realistic canned data. Used when ANTHROPIC_API_KEY is not set,
@@ -145,6 +145,35 @@ export const mockProvider: AIProvider = {
       items,
       totalEstimatedCost: items.reduce((s, i) => s + (i.estimatedCost ?? 0), 0),
       tips: ["Mock list. Set OPENROUTER_API_KEY for a list built from your actual plan.", "Sardines are among the cheapest sources of protein and omega-3.", "Buy vegetables from the weekly market for lower prices."],
+    };
+  },
+
+  async recipe(ctx: UserContext, meal: RecipeRequest): Promise<Recipe> {
+    const kcal = Math.round(meal.calories);
+    return {
+      title: meal.dish,
+      servings: 2,
+      servingSize: meal.portion,
+      timeMinutes: 30,
+      equipment: ["Pressure cooker", "Kadai"],
+      ingredients: [
+        { name: "Main grain or pulse for the dish", quantity: "150 g (3/4 cup)", note: "Soak if using pulses" },
+        { name: "Mixed vegetables", quantity: "200 g (2 cups)", note: null },
+        { name: "Coconut oil", quantity: "2 tsp", note: "Measured, not poured" },
+        { name: "Mustard seeds, curry leaves, turmeric", quantity: "to taste", note: null },
+      ],
+      steps: [
+        { text: "Wash and soak the grain or pulses.", minutes: null },
+        { text: "Pressure cook with water and a pinch of turmeric for 3 whistles.", minutes: 12 },
+        { text: "Heat the oil, splutter mustard seeds and curry leaves, add the vegetables and cook covered.", minutes: 8 },
+        { text: "Mix everything, check salt, and serve one portion.", minutes: null },
+      ],
+      healthySwaps: ["2 tsp oil instead of 2 tbsp", "Double the vegetables", "Less salt; add lemon or curry leaves for flavour"],
+      perServing: { calories: kcal, proteinG: Math.round(meal.proteinG), carbsG: Math.round((kcal * 0.5) / 4), fatG: Math.round((kcal * 0.25) / 9), fiberG: 6 },
+      healthNotes: [
+        `Mock recipe for ${ctx.profile.name}. Set OPENROUTER_API_KEY for a real recipe of ${meal.dish}.`,
+        ...(ctx.labs?.constraints.includes("low_gi") ? ["Pair with plenty of vegetables to slow the rise in blood sugar."] : []),
+      ],
     };
   },
 

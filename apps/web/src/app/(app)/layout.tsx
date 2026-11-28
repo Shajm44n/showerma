@@ -7,7 +7,7 @@ import { currentUserId } from "@/lib/auth";
 import { strings, type MsgKey } from "@/lib/i18n";
 import { getProfile } from "@/lib/user";
 
-const NAV_KEYS: MsgKey[] = ["nav.today", "nav.plan", "nav.log", "nav.progress", "nav.coach", "nav.order", "nav.health", "nav.family", "nav.groups", "nav.connect", "nav.profile"];
+const NAV_KEYS: MsgKey[] = ["nav.today", "nav.plan", "nav.log", "nav.progress", "nav.coach", "nav.cook", "nav.order", "nav.health", "nav.family", "nav.groups", "nav.connect", "nav.profile"];
 
 export const dynamic = "force-dynamic";
 

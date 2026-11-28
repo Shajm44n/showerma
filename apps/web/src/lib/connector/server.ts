@@ -1,6 +1,10 @@
 import {
   DeliverySuggestionSchema,
   formatMoney,
+  GroceryListSchema,
+  listTotal,
+  matchItem,
+  toBuy,
   MealSlot,
   rankDeliverySuggestions,
   sumNutrients,
@@ -18,6 +22,7 @@ const INSTRUCTIONS = `FitEat is the user's personal nutrition companion app. Use
 2. If the user has a food delivery connector (e.g. Zomato or Swiggy), search it for dishes that fit the remaining calories and budget, respect allergies and the diet constraints, and prefer grilled/steamed/whole-grain options. Use real prices and restaurants from the delivery app; never invent them.
 3. Call save_food_suggestions with your best 1-3 picks (with prices, restaurant area and estimated nutrition) so they appear in the FitEat app.
 4. If the user says they ate or ordered something, call log_meal so it counts toward their day and budget.
+5. For groceries: call get_grocery_list, search each item in the user's grocery app (e.g. Swiggy Instamart), then call save_grocery_prices with the real products and prices. Never check out; the user places the order themselves.
 Always remind the user that suggestions are AI estimates and to consult their doctor or dietitian for medical questions. Never place orders unless the user explicitly asks you to in the delivery app itself.`;
 
 function todayStatus(ctx: UserContext) {
@@ -185,6 +190,83 @@ export function buildFitEatMcpServer(userId: string) {
       });
       const after = await buildUserContext(userId);
       return text({ logged: m.title, today: after ? todayStatus(after) : todayStatus(ctx) });
+    },
+  );
+
+  server.registerTool(
+    "get_grocery_list",
+    {
+      title: "This week's grocery list",
+      description:
+        "Items the user still needs to buy for their FitEat meal plan this week (things they already have are left out), with quantities, estimated prices, diet type, allergies and weekly budget.",
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const ctx = await ctxOrError();
+      const latest = await db.mealPlan.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
+      const list = GroceryListSchema.safeParse(latest?.grocery);
+      if (!list.success) return text("The user has no grocery list yet. They can make one in the FitEat app: Plan → Weekly grocery list.");
+      const pantry = await db.pantryItem.findMany({ where: { userId }, select: { name: true } });
+      const items = toBuy(list.data, pantry.map((p) => p.name));
+      const p = ctx.profile;
+      return text({
+        location: [p.region, p.country].filter(Boolean).join(", "),
+        dietType: p.dietType,
+        allergies: p.allergies,
+        currency: p.currency,
+        weeklyBudget: p.dailyBudget ? p.dailyBudget * 7 : null,
+        items: items.map((i) => ({ name: i.name, quantity: i.quantity, estimatedPrice: i.estimatedCost })),
+        estimatedTotal: listTotal(items),
+        note: "Choose healthy options: whole grains, no added sugar, no fried or maida-heavy snacks. Do not place the order.",
+        disclaimer: DISCLAIMER,
+      });
+    },
+  );
+
+  server.registerTool(
+    "save_grocery_prices",
+    {
+      title: "Send grocery prices to FitEat",
+      description:
+        "Save real products and prices found in a grocery app (e.g. Swiggy Instamart) for items on the user's FitEat grocery list, so the app shows the real total. Use the item names from get_grocery_list.",
+      inputSchema: {
+        source: z.string().min(1).max(40).describe("Store name, e.g. Swiggy Instamart"),
+        items: z
+          .array(
+            z.object({
+              item: z.string().describe("Item name from get_grocery_list"),
+              product: z.string().describe("Product and pack size, e.g. 'Double Horse Matta Rice 5 kg'"),
+              price: z.number().min(0).describe("Price in the user's currency"),
+              url: z.string().url().optional(),
+            }),
+          )
+          .min(1)
+          .max(60),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ source, items }) => {
+      const ctx = await ctxOrError();
+      const latest = await db.mealPlan.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
+      const list = GroceryListSchema.safeParse(latest?.grocery);
+      if (!latest || !list.success) return text("The user has no grocery list yet.");
+      const next = list.data.items.map((i) => ({ ...i }));
+      const unmatched: string[] = [];
+      for (const f of items) {
+        const idx = matchItem(next, f.item);
+        if (idx < 0) unmatched.push(f.item);
+        else next[idx] = { ...next[idx]!, found: { product: f.product, price: f.price, source, url: f.url ?? null } };
+      }
+      const updated = { ...list.data, items: next };
+      await db.mealPlan.update({ where: { id: latest.id }, data: { grocery: updated } });
+      const pantry = await db.pantryItem.findMany({ where: { userId }, select: { name: true } });
+      return text({
+        saved: items.length - unmatched.length,
+        unmatched,
+        totalToBuy: formatMoney(listTotal(toBuy(updated, pantry.map((p) => p.name))), ctx.profile.currency),
+        shownIn: "FitEat app → Plan → Weekly grocery list",
+        reminder: "The user checks out in the store app themselves.",
+      });
     },
   );
 

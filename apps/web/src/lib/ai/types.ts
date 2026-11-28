@@ -1,4 +1,4 @@
-import type { DeliveryResult, GroceryList, LabReport, MealEstimate, MealPlan } from "@fiteat/core";
+import type { DeliveryResult, GroceryList, LabReport, MealEstimate, MealPlan, PlannedMeal, Recipe } from "@fiteat/core";
 import type { DeliveryTools } from "../delivery/client";
 import type { UserContext } from "../context";
 
@@ -24,6 +24,8 @@ export interface AIProvider {
   generatePlan(ctx: UserContext, request?: string): Promise<MealPlan>;
   /** One weekly shopping list for the plan, with local prices and where to buy. */
   groceryList(ctx: UserContext, plan: MealPlan): Promise<GroceryList>;
+  /** A healthy home recipe for a planned dish, one serving = the planned portion. */
+  recipe(ctx: UserContext, meal: RecipeRequest): Promise<Recipe>;
   /** Streams the companion's reply as text chunks. */
   companionReply(ctx: UserContext, history: ChatTurn[]): AsyncIterable<string>;
   /** Uses read-only delivery-app tools (search, menus) to find meals that fit the user's day. */
@@ -36,3 +38,5 @@ export interface DeliveryRequest {
 }
 
 export class AIError extends Error {}
+
+export type RecipeRequest = Pick<PlannedMeal, "dish" | "slot" | "portion" | "calories" | "proteinG">;

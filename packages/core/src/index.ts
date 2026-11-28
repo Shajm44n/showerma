@@ -6,3 +6,4 @@ export * from "./budget";
 export * from "./progress";
 export * from "./foods";
 export * from "./lifestyle";
+export * from "./shopping";
