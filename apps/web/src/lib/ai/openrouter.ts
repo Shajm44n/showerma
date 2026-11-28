@@ -142,7 +142,7 @@ const MAX_AGENT_STEPS = 5;
 /** Keeps suggestions that pass the core schema; drops malformed ones instead of failing all. */
 export function cleanDeliveryResult(raw: z.infer<typeof AiDeliveryResult>): DeliveryResult {
   const suggestions = raw.suggestions
-    .map((s) => ({ ...s, dishes: s.dishes.map((d) => ({ ...d, quantity: Math.max(1, Math.round(d.quantity)) })) }))
+    .map((s) => ({ ...s, area: s.area ?? null, dishes: s.dishes.map((d) => ({ ...d, quantity: Math.max(1, Math.round(d.quantity)) })) }))
     .flatMap((s) => {
       const r = DeliverySuggestionSchema.safeParse(s);
       return r.success ? [r.data] : [];
@@ -253,8 +253,8 @@ export const openRouterProvider: AIProvider = {
   async estimateMeal(photo, hint, ctx): Promise<MealEstimate> {
     const out = await structured(AiMealEstimate, "meal_estimate", {
       system: mealSystem(ctx),
-      parts: [{ type: "input_text", text: mealUser(hint) }, filePart(photo)],
-      models: openRouterConfig().visionModels,
+      parts: photo ? [{ type: "input_text", text: mealUser(hint) }, filePart(photo)] : mealUser(hint, false),
+      models: photo ? openRouterConfig().visionModels : openRouterConfig().textModels,
       maxOutputTokens: 4000,
     });
     return MealEstimateSchema.parse(out);

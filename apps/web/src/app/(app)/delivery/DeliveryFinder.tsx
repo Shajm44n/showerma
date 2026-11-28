@@ -3,6 +3,7 @@
 import { formatMoney, MealSlot, type BudgetStatus, type RankedSuggestion } from "@fiteat/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AiNotice } from "@/components/AiNotice";
 import { send } from "@/lib/fetcher";
 
 interface Result {
@@ -19,10 +20,19 @@ function defaultSlot(): MealSlot {
   return "dinner";
 }
 
-export function DeliveryFinder(props: { provider: string; providerName: string; connected: boolean }) {
+export function DeliveryFinder(props: {
+  provider: string;
+  providerName: string;
+  connected: boolean;
+  initialSlot?: string;
+  initialCraving?: string;
+}) {
   const router = useRouter();
-  const [slot, setSlot] = useState<MealSlot>(defaultSlot);
-  const [craving, setCraving] = useState("");
+  const [slot, setSlot] = useState<MealSlot>(() => {
+    const parsed = MealSlot.safeParse(props.initialSlot);
+    return parsed.success ? parsed.data : defaultSlot();
+  });
+  const [craving, setCraving] = useState(props.initialCraving?.slice(0, 200) ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -36,9 +46,12 @@ export function DeliveryFinder(props: { provider: string; providerName: string; 
           You&apos;ll sign in on Swiggy with your phone number and OTP. FitEat stores a login token so it can search for
           you, and never places orders.
         </p>
-        <a href={`/api/delivery/${props.provider}/connect`} className="btn">
+        <a href={`/api/delivery/${props.provider}/connect`} className="btn w-full sm:w-auto">
           Connect {props.providerName}
         </a>
+        <p className="text-xs text-stone-500">
+          Not using Swiggy? Your weekly plan shows where to buy each meal and what it costs to cook or eat out.
+        </p>
       </div>
     );
   }
@@ -93,7 +106,7 @@ export function DeliveryFinder(props: { provider: string; providerName: string; 
   return (
     <div className="space-y-4">
       <form onSubmit={find} className="card flex flex-col gap-3 sm:flex-row sm:items-end">
-        <label>
+        <label className="sm:w-36">
           <span className="label">Meal</span>
           <select className="input" value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)}>
             {MealSlot.options.map((s) => (
@@ -113,8 +126,8 @@ export function DeliveryFinder(props: { provider: string; providerName: string; 
             maxLength={200}
           />
         </label>
-        <button className="btn" disabled={busy}>
-          {busy ? "Searching Swiggy (can take a minute)..." : "Find meals"}
+        <button className="btn w-full sm:w-auto" disabled={busy}>
+          {busy ? "Searching Swiggy (can take a minute)…" : "Find meals"}
         </button>
       </form>
 
@@ -123,14 +136,22 @@ export function DeliveryFinder(props: { provider: string; providerName: string; 
 
       {result && (
         <div className="space-y-3">
+          <AiNotice />
           {result.notes && <p className="text-sm text-stone-600">{result.notes}</p>}
           {result.suggestions.length === 0 && <p className="text-sm text-stone-600">No suitable meals found. Try another craving.</p>}
           <div className="grid gap-4 md:grid-cols-2">
             {result.suggestions.map((s, i) => (
               <section key={i} className="card space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold">{s.restaurant}</h3>
-                  <span className="text-lg font-semibold">{money(s.totalPrice)}</span>
+                  <div className="min-w-0">
+                    <h3 className="font-semibold">{s.restaurant}</h3>
+                    <p className="text-sm text-stone-500">
+                      📍 {s.area ?? "Location shown in the Swiggy app"}
+                      {s.deliveryTimeMin != null && ` · ${Math.round(s.deliveryTimeMin)} min`}
+                      {s.rating != null && ` · ★ ${s.rating}`}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-lg font-semibold">{money(s.totalPrice)}</span>
                 </div>
                 <ul className="text-sm">
                   {s.dishes.map((d, j) => (
@@ -146,8 +167,6 @@ export function DeliveryFinder(props: { provider: string; providerName: string; 
                 <p className="text-sm text-stone-600">
                   ~{Math.round(s.estimatedCalories)} kcal · P {Math.round(s.estimatedProteinG)} g · C {Math.round(s.estimatedCarbsG)} g · F{" "}
                   {Math.round(s.estimatedFatG)} g
-                  {s.deliveryTimeMin != null && ` · ${Math.round(s.deliveryTimeMin)} min`}
-                  {s.rating != null && ` · ★ ${s.rating}`}
                 </p>
                 <div className="flex flex-wrap gap-1 text-xs">
                   <Badge ok={s.withinBudget} yes="Within budget" no="Over budget" />
@@ -160,14 +179,15 @@ export function DeliveryFinder(props: { provider: string; providerName: string; 
                 </div>
                 <p className="text-sm">{s.why}</p>
                 {s.cautions && <p className="text-xs text-stone-500">Tip: {s.cautions}</p>}
-                <button className="btn-secondary" onClick={() => logIt(s)}>
+                <button className="btn-secondary w-full sm:w-auto" onClick={() => logIt(s)}>
                   I ordered this, log it
                 </button>
               </section>
             ))}
           </div>
           <p className="text-xs text-stone-500">
-            Prices and nutrition are estimates from the menu; check the Swiggy app before ordering.
+            Prices are from the Swiggy menu at the time of search (total includes estimated fees). Nutrition is an AI estimate.
+            Check the Swiggy app before ordering.
           </p>
         </div>
       )}

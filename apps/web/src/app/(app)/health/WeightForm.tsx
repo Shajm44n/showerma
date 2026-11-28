@@ -29,7 +29,7 @@ export function WeightForm() {
     <form onSubmit={submit} className="flex items-end gap-2">
       <label className="flex-1">
         <span className="label">Today&apos;s weight (kg)</span>
-        <input className="input" type="number" step="0.1" required value={weight} onChange={(e) => setWeight(e.target.value)} />
+        <input className="input" type="number" inputMode="decimal" step="0.1" required value={weight} onChange={(e) => setWeight(e.target.value)} />
       </label>
       <button className="btn" disabled={busy}>
         Log

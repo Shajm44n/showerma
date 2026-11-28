@@ -231,3 +231,16 @@ describe("delivery agent", () => {
     await expect(openRouterProvider.suggestDelivery(ctx, tools, { slot: "lunch" })).rejects.toThrow(/did not search/);
   });
 });
+
+describe("cleanDeliveryResult", () => {
+  it("keeps suggestions whose optional area is missing", async () => {
+    const { cleanDeliveryResult } = await import("./openrouter");
+    const res = cleanDeliveryResult({
+      notes: "",
+      suggestions: [
+        { restaurant: "A", dishes: [{ name: "Dosa", quantity: 1, price: 80 }], totalPrice: 100, estimatedCalories: 300, estimatedProteinG: 8, estimatedCarbsG: 50, estimatedFatG: 8, deliveryTimeMin: null, rating: null, why: "", cautions: "" },
+      ],
+    } as never);
+    expect(res.suggestions[0]?.area).toBeNull();
+  });
+});

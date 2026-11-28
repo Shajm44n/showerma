@@ -19,7 +19,8 @@ export interface ChatTurn {
 export interface AIProvider {
   readonly name: "mock" | "claude" | "openrouter";
   extractLabReport(file: FileInput): Promise<LabReport>;
-  estimateMeal(photo: FileInput, hint: string | undefined, ctx: UserContext | null): Promise<MealEstimate>;
+  /** Estimates a meal from a photo, or from a text description alone when photo is null. */
+  estimateMeal(photo: FileInput | null, hint: string | undefined, ctx: UserContext | null): Promise<MealEstimate>;
   generatePlan(ctx: UserContext, request?: string): Promise<MealPlan>;
   /** Streams the companion's reply as text chunks. */
   companionReply(ctx: UserContext, history: ChatTurn[]): AsyncIterable<string>;

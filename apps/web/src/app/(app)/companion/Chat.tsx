@@ -7,7 +7,11 @@ interface Msg {
   content: string;
 }
 
-const STARTERS = ["What should I eat for dinner tonight?", "Give me a high-protein snack idea", "How am I doing this week?"];
+const STARTERS = [
+  "What should I eat for dinner tonight, and where can I get it?",
+  "A high-protein snack under ₹50?",
+  "How am I doing this week?",
+];
 
 export function Chat({ name, initial, prefill }: { name: string; initial: Msg[]; prefill?: string }) {
   const [messages, setMessages] = useState<Msg[]>(initial);
@@ -58,14 +62,14 @@ export function Chat({ name, initial, prefill }: { name: string; initial: Msg[];
   }
 
   return (
-    <div className="card flex h-[65vh] flex-col">
+    <div className="card flex h-[calc(100dvh-16rem)] min-h-80 flex-col sm:h-[65vh]">
       <div className="flex-1 space-y-3 overflow-y-auto pr-1">
         {messages.length === 0 && (
           <div className="text-sm text-stone-600">
             <p>Hi {name}! I&apos;m here every day to help you eat well. Try:</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {STARTERS.map((s) => (
-                <button key={s} className="btn-secondary" onClick={() => sendMessage(s)}>
+                <button key={s} className="btn-secondary text-left" onClick={() => sendMessage(s)}>
                   {s}
                 </button>
               ))}
@@ -75,7 +79,7 @@ export function Chat({ name, initial, prefill }: { name: string; initial: Msg[];
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             <div
-              className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${
+              className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-[15px] sm:text-sm ${
                 m.role === "user" ? "bg-brand-600 text-white" : "bg-stone-100 text-stone-900"
               }`}
             >

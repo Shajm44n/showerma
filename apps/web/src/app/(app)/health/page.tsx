@@ -1,4 +1,5 @@
 import { CONSTRAINT_GUIDANCE } from "@fiteat/core";
+import { AiNotice } from "@/components/AiNotice";
 import { LabFlags } from "@/components/LabFlags";
 import { requireContext } from "@/lib/page";
 import { LabUpload } from "./LabUpload";
@@ -30,6 +31,10 @@ export default async function HealthPage() {
                   ))}
                 </ul>
               )}
+              <AiNotice compact />
+              {ctx.labs.needsDoctor && (
+                <p className="text-sm font-medium text-red-700">Some values need a doctor&apos;s review. Please share this report with your doctor.</p>
+              )}
               {ctx.labs.uninterpreted.length > 0 && (
                 <p className="text-xs text-stone-500">
                   Not interpreted: {ctx.labs.uninterpreted.map((m) => m.name).join(", ")}
@@ -44,7 +49,8 @@ export default async function HealthPage() {
       <section className="card">
         <h2 className="font-semibold">Upload a blood report</h2>
         <p className="mb-3 text-sm text-stone-600">
-          PDF or photo. FitEat reads the values; you check them before they are used.
+          A PDF, a photo, or a screenshot. The AI reads the values and you check them before they are used. FitEat gives food
+          guidance only; your doctor interprets your results.
         </p>
         <LabUpload />
       </section>

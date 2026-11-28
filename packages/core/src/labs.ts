@@ -108,7 +108,12 @@ export function normalizeMarker(m: LabMarker): { value: number; unit: string } |
   }
   const factor = conv[m.code]?.[u];
   if (factor === undefined) return null;
-  return { value: Math.round(m.value * factor * 100) / 100, unit: target };
+  return { value: roundLab(m.value * factor), unit: target };
+}
+
+/** Converted values: whole numbers from 100 up, otherwise one decimal (e.g. 139 mg/dL, 16.0 ng/mL). */
+function roundLab(v: number): number {
+  return Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
 }
 
 type Rule = (v: number, sex: Sex) => Omit<LabFlag, "code" | "name" | "value" | "unit"> | null;

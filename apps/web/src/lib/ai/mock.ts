@@ -33,6 +33,13 @@ const VEG_DISHES: Record<MealSlot, [string, string][]> = {
   ],
 };
 
+const WHERE: Record<MealSlot, string> = {
+  breakfast: "Batter, oats or millets from any grocery store or supermarket",
+  lunch: "Rice, dal and vegetables from the local market or kirana store",
+  snack: "Chana, sprouts and fruit from the local market",
+  dinner: "Atta and vegetables from a kirana store; paneer from a dairy shop",
+};
+
 function plannedMeal(slot: MealSlot, dayIndex: number, kcal: number, why: string): PlannedMeal {
   const options = VEG_DISHES[slot];
   const [dish, portion] = options[dayIndex % options.length]!;
@@ -48,6 +55,9 @@ function plannedMeal(slot: MealSlot, dayIndex: number, kcal: number, why: string
     fiberG: Math.round(calories / 100),
     why,
     estimatedCost: Math.round(calories * 0.12),
+    whereToGet: WHERE[slot],
+    eatOutWhere: slot === "snack" ? "Tea stalls and bakeries" : "Local vegetarian hotels / 'meals' restaurants",
+    eatOutPrice: Math.round(calories * 0.3),
   };
 }
 
@@ -79,7 +89,15 @@ export const mockProvider: AIProvider = {
     };
   },
 
-  async estimateMeal(_photo, hint): Promise<MealEstimate> {
+  async estimateMeal(photo, hint): Promise<MealEstimate> {
+    if (!photo && hint) {
+      return {
+        title: hint.slice(0, 80),
+        confidence: "low",
+        notes: "Mock estimate from your description. Set OPENROUTER_API_KEY for a real one.",
+        items: [{ name: hint.slice(0, 60), portion: "1 serving", calories: 450, proteinG: 15, carbsG: 60, fatG: 15, fiberG: 5 }],
+      };
+    }
     return {
       title: hint?.trim() || "Rice, sambar and vegetable thoran",
       confidence: "medium",
@@ -142,6 +160,7 @@ export const mockProvider: AIProvider = {
           estimatedFatG: 24,
           deliveryTimeMin: 30,
           rating: 4.3,
+          area: "Kakkanad, 2.1 km",
           why: "High protein, grilled not fried, and within your budget.",
           cautions: "Ask for less oil.",
         },
@@ -155,6 +174,7 @@ export const mockProvider: AIProvider = {
           estimatedFatG: 20,
           deliveryTimeMin: 40,
           rating: 4.1,
+          area: "Edappally, 3.4 km",
           why: "Regional, red rice is lower GI, fish gives omega-3.",
           cautions: "Skip the papadam and pickle.",
         },

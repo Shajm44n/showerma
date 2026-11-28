@@ -28,7 +28,7 @@ export function GeneratePlan({ hasPlan }: { hasPlan: boolean }) {
   return (
     <form onSubmit={generate} className="card flex flex-col gap-3 sm:flex-row sm:items-end">
       <label className="flex-1">
-        <span className="label">Anything to change? (optional)</span>
+        <span className="label">{hasPlan ? "Want changes? Tell us (optional)" : "Anything we should know? (optional)"}</span>
         <input
           className="input"
           value={request}

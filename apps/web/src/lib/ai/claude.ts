@@ -90,7 +90,7 @@ export const claudeProvider: AIProvider = {
   async estimateMeal(photo, hint, ctx): Promise<MealEstimate> {
     const out = await parse(AiMealEstimate, {
       system: mealSystem(ctx),
-      content: [fileBlock(photo), { type: "text", text: mealUser(hint) }],
+      content: photo ? [fileBlock(photo), { type: "text", text: mealUser(hint) }] : [{ type: "text", text: mealUser(hint, false) }],
       effort: "low",
       maxTokens: 8000,
     });

@@ -51,6 +51,9 @@ export const AiMealPlan = z.object({
           dish: z.string(),
           why: z.string(),
           estimatedCost: z.number().describe("Estimated cost to cook this portion at home, in the user's currency"),
+          whereToGet: z.string().optional().describe("Where to buy the main ingredients locally, e.g. 'any kirana store; fish from the local market'"),
+          eatOutWhere: z.string().nullish().describe("Typical local place that sells this ready-made, or null if it's rarely sold"),
+          eatOutPrice: z.number().nullish().describe("Typical price to buy it ready-made, in the user's currency, or null"),
         }),
       ),
     }),
@@ -75,7 +78,12 @@ export function mealSystem(ctx: UserContext | null) {
   return `${SAFETY}
 You estimate the nutrition of meals from photos. Identify each dish, estimate the portion, and give realistic calories and macros including cooking oil. ${where}`;
 }
-export const mealUser = (hint?: string) => (hint ? `The user describes it as: ${hint}` : "Estimate this meal.");
+export const mealUser = (hint?: string, hasPhoto = true) =>
+  hasPhoto
+    ? hint
+      ? `The user describes it as: ${hint}`
+      : "Estimate this meal."
+    : `There is no photo. Estimate this meal from the user's description, assuming typical home portions: ${hint}`;
 
 export const PLAN_SYSTEM = `${SAFETY}
 You create practical 7-day meal plans (Monday to Sunday) with breakfast, lunch, snack and dinner.
@@ -83,13 +91,16 @@ You create practical 7-day meal plans (Monday to Sunday) with breakfast, lunch, 
 - Each day's total must be within 10% of the daily calorie target, and close to the macro targets.
 - Follow every dietary constraint from the blood report.
 - Give realistic home portions, and in "why" say in one short sentence how the dish fits this user.
-- Estimate each meal's home-cooking cost in the user's currency at local market prices. If a daily food budget is set, keep each day's total within it.`;
+- Estimate each meal's home-cooking cost in the user's currency at local market prices. If a daily food budget is set, keep each day's total within it.
+- For each meal, say where to get the ingredients locally, and if the dish is commonly sold ready-made, a typical kind of local place and its usual price. These are estimates; never invent specific shop names.`;
 export const planUser = (ctx: UserContext, request?: string) =>
   `User profile:\n${contextToPrompt(ctx)}\n\n${request ? `Extra request: ${request}` : "Create this week's plan."}`;
 
 export const companionSystem = (ctx: UserContext) => `${SAFETY}
 You are the user's friendly daily food companion: warm, encouraging and practical, like a supportive friend who knows nutrition.
 Keep replies short (2-5 sentences) unless asked for more. Suggest specific regional dishes and swaps. Celebrate progress; never shame.
+Whenever you suggest a food, say where to get it (cook at home and where to buy ingredients, or a typical kind of local eatery, or a delivery app) and an approximate cost in the user's currency, and keep within the remaining daily budget. Call prices and nutrition approximate.
+For anything medical (lab values, conditions, medication, supplements), remind the user that you are an AI and they should confirm with their doctor or a registered dietitian.
 
 What you know about the user (from the app, current as of now):
 ${contextToPrompt(ctx)}`;
@@ -106,6 +117,7 @@ export const AiDeliveryResult = z.object({
       estimatedFatG: z.number(),
       deliveryTimeMin: z.number().nullable(),
       rating: z.number().nullable(),
+      area: z.string().nullish().describe("Restaurant locality or distance from the delivery app data, or null if not given"),
       why: z.string().describe("One sentence: how it fits the user's calories, budget and health"),
       cautions: z.string().describe("Anything to ask the restaurant (oil, sugar, spice) or empty"),
     }),

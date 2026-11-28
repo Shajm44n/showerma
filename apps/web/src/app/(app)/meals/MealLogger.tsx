@@ -2,7 +2,9 @@
 
 import { MealSlot, sumNutrients, type FoodItem, type MealEstimate } from "@fiteat/core";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { AiNotice } from "@/components/AiNotice";
+import { CameraIcon, ImageIcon, PencilIcon } from "@/components/Icons";
 import { send } from "@/lib/fetcher";
 
 function defaultSlot(): MealSlot {
@@ -13,24 +15,64 @@ function defaultSlot(): MealSlot {
   return "dinner";
 }
 
+const SLOT_LABEL: Record<MealSlot, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
+
+type Step = "choose" | "details" | "review";
+
 export function MealLogger() {
   const router = useRouter();
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
+
+  const [step, setStep] = useState<Step>("choose");
   const [slot, setSlot] = useState<MealSlot>(defaultSlot);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [hint, setHint] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [estimate, setEstimate] = useState<MealEstimate | null>(null);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [cost, setCost] = useState("");
+  const [saved, setSaved] = useState<string | null>(null);
 
-  async function analyse(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhoto(file);
+    setPreview(URL.createObjectURL(file));
+    setSaved(null);
+    setStep("details");
+  }
+
+  function describeOnly() {
+    setPhoto(null);
+    setPreview(null);
+    setSaved(null);
+    setStep("details");
+  }
+
+  function reset() {
+    setStep("choose");
+    setPhoto(null);
+    setPreview(null);
+    setHint("");
+    setEstimate(null);
+    setPhotoPath(null);
+    setCost("");
+    setError(null);
+  }
+
+  async function analyse() {
     setBusy(true);
     setError(null);
     try {
-      const res = await send<{ estimate: MealEstimate; photoPath: string }>("/api/meals/estimate", new FormData(e.currentTarget));
+      const form = new FormData();
+      if (photo) form.set("photo", photo);
+      if (hint.trim()) form.set("hint", hint.trim());
+      const res = await send<{ estimate: MealEstimate; photoPath: string | null }>("/api/meals/estimate", form);
       setEstimate(res.estimate);
       setPhotoPath(res.photoPath);
+      setStep("review");
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -54,10 +96,9 @@ export function MealLogger() {
         photoPath: photoPath ?? undefined,
         cost: cost ? Number(cost) : undefined,
       });
-      setCost("");
-      setEstimate(null);
-      setPhotoPath(null);
-      setPreview(null);
+      const title = estimate.title;
+      reset();
+      setSaved(title);
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -70,122 +111,150 @@ export function MealLogger() {
 
   return (
     <div className="space-y-4">
-      {!estimate && (
-        <form onSubmit={analyse} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <label>
-            <span className="label">Photo</span>
-            <input
-              name="photo"
-              type="file"
-              accept="image/*"
-              capture="environment"
-              required
-              className="text-sm"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                setPreview(f ? URL.createObjectURL(f) : null);
-              }}
-            />
-          </label>
-          <label>
-            <span className="label">What is it? (optional)</span>
-            <input name="hint" className="input" placeholder="e.g. 2 chapati, dal, bhindi" maxLength={200} />
-          </label>
-          <button className="btn" disabled={busy}>
-            {busy ? "Analysing..." : "Analyse"}
-          </button>
-          {preview && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="Meal preview" className="h-32 w-32 rounded-xl object-cover" />
-          )}
-        </form>
+      {/* Hidden file inputs: one opens the camera, the other the photo library. */}
+      <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} data-testid="camera-input" />
+      <input ref={galleryInput} type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} data-testid="gallery-input" />
+
+      {saved && <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-700">✓ Logged “{saved}”.</p>}
+
+      <div>
+        <span className="label">Which meal?</span>
+        <div className="grid grid-cols-4 gap-2">
+          {MealSlot.options.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setSlot(s)}
+              aria-pressed={slot === s}
+              className={`min-h-11 rounded-xl border text-sm ${slot === s ? "border-brand-600 bg-brand-50 font-semibold text-brand-700" : "border-stone-300 bg-white text-stone-700"}`}
+            >
+              {SLOT_LABEL[s]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {step === "choose" && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <BigChoice icon={<CameraIcon />} title="Take photo" sub="Use your camera" onClick={() => cameraInput.current?.click()} />
+          <BigChoice icon={<ImageIcon />} title="From gallery" sub="Pick a saved photo" onClick={() => galleryInput.current?.click()} />
+          <BigChoice icon={<PencilIcon />} title="Describe it" sub="No photo needed" onClick={describeOnly} />
+        </div>
       )}
 
-      {estimate && totals && (
+      {step === "details" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex-1">
-              <span className="label">Meal</span>
-              <input className="input" value={estimate.title} onChange={(e) => setEstimate({ ...estimate, title: e.target.value })} />
-            </label>
-            <label className="w-28">
-              <span className="label">Cost (optional)</span>
-              <input className="input" type="number" min={0} value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
-            </label>
-            <label>
-              <span className="label">Slot</span>
-              <select className="input" value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)}>
-                {MealSlot.options.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt="Your meal" className="max-h-64 w-full rounded-2xl object-cover" />
+          ) : null}
+          <label className="block">
+            <span className="label">{photo ? "What is it? (optional, improves the estimate)" : "What did you eat?"}</span>
+            <textarea
+              className="input min-h-20"
+              value={hint}
+              onChange={(e) => setHint(e.target.value)}
+              placeholder="e.g. 2 chapati, dal, bhindi fry, a small bowl of curd"
+              maxLength={300}
+              autoFocus={!photo}
+            />
+          </label>
+          <div className="flex gap-2">
+            <button type="button" className="btn flex-1" onClick={analyse} disabled={busy || (!photo && !hint.trim())}>
+              {busy ? "Estimating…" : "Estimate calories"}
+            </button>
+            <button type="button" className="btn-secondary" onClick={reset} disabled={busy}>
+              Back
+            </button>
           </div>
+        </div>
+      )}
+
+      {step === "review" && estimate && totals && (
+        <div className="space-y-3">
+          <AiNotice compact />
+          <label className="block">
+            <span className="label">Meal name</span>
+            <input className="input" value={estimate.title} onChange={(e) => setEstimate({ ...estimate, title: e.target.value })} />
+          </label>
           <p className="text-xs text-stone-500">
             Confidence: {estimate.confidence}. {estimate.notes}
           </p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-stone-500">
-                <tr>
-                  <th className="pr-2">Item</th>
-                  <th className="pr-2">Portion</th>
-                  <th className="pr-2">kcal</th>
-                  <th className="pr-2">P</th>
-                  <th className="pr-2">C</th>
-                  <th className="pr-2">F</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {estimate.items.map((it, i) => (
-                  <tr key={i} className="border-t border-stone-100">
-                    <td className="py-1 pr-2">{it.name}</td>
-                    <td className="py-1 pr-2">
-                      <input className="input" value={it.portion} onChange={(e) => updateItem(i, { portion: e.target.value })} />
-                    </td>
-                    {(["calories", "proteinG", "carbsG", "fatG"] as const).map((k) => (
-                      <td key={k} className="py-1 pr-2">
-                        <input
-                          className="input w-20"
-                          type="number"
-                          min={0}
-                          value={Math.round(it[k])}
-                          onChange={(e) => updateItem(i, { [k]: Number(e.target.value) })}
-                        />
-                      </td>
-                    ))}
-                    <td>
-                      <button
-                        type="button"
-                        className="text-red-600"
-                        onClick={() => setEstimate({ ...estimate, items: estimate.items.filter((_, j) => j !== i) })}
-                      >
-                        ✕
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <ul className="space-y-2">
+            {estimate.items.map((it, i) => (
+              <li key={i} className="rounded-xl border border-stone-200 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-medium">{it.name}</div>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${it.name}`}
+                    className="-m-2 p-2 text-red-600"
+                    onClick={() => setEstimate({ ...estimate, items: estimate.items.filter((_, j) => j !== i) })}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <input className="input mt-2" value={it.portion} onChange={(e) => updateItem(i, { portion: e.target.value })} aria-label="Portion" />
+                <div className="mt-2 grid grid-cols-4 gap-2">
+                  {(
+                    [
+                      ["calories", "kcal"],
+                      ["proteinG", "Protein g"],
+                      ["carbsG", "Carbs g"],
+                      ["fatG", "Fat g"],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <label key={k} className="text-xs text-stone-500">
+                      {label}
+                      <input
+                        className="input mt-0.5 px-2 text-center"
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        value={Math.round(it[k])}
+                        onChange={(e) => updateItem(i, { [k]: Number(e.target.value) })}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="rounded-xl bg-stone-100 p-3 text-sm font-medium">
+            Total: {Math.round(totals.calories)} kcal · P {Math.round(totals.proteinG)} g · C {Math.round(totals.carbsG)} g · F {Math.round(totals.fatG)} g
           </div>
-          <p className="text-sm font-medium">
-            Total: {Math.round(totals.calories)} kcal · P {Math.round(totals.proteinG)} g · C {Math.round(totals.carbsG)} g · F{" "}
-            {Math.round(totals.fatG)} g
-          </p>
+          <label className="block">
+            <span className="label">What did it cost? (optional, counts toward today&apos;s budget)</span>
+            <input className="input" type="number" inputMode="decimal" min={0} value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
+          </label>
           <div className="flex gap-2">
-            <button className="btn" onClick={log} disabled={busy || estimate.items.length === 0}>
+            <button type="button" className="btn flex-1" onClick={log} disabled={busy || estimate.items.length === 0}>
               Log meal
             </button>
-            <button className="btn-secondary" onClick={() => setEstimate(null)} disabled={busy}>
+            <button type="button" className="btn-secondary" onClick={reset} disabled={busy}>
               Cancel
             </button>
           </div>
         </div>
       )}
+
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     </div>
+  );
+}
+
+function BigChoice({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-16 items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 text-left shadow-sm transition hover:border-brand-500 active:scale-[0.98]"
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">{icon}</span>
+      <span>
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-sm text-stone-500">{sub}</span>
+      </span>
+    </button>
   );
 }

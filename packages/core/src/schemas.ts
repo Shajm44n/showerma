@@ -159,6 +159,12 @@ export const PlannedMealSchema = NutrientsSchema.extend({
   why: z.string(),
   /** Estimated cost to cook at home, in the user's currency. */
   estimatedCost: z.number().min(0).optional(),
+  /** Where to get it: where to buy the ingredients locally (market, supermarket, online grocery). */
+  whereToGet: z.string().optional(),
+  /** A typical place to eat it out (e.g. "Kerala 'meals' hotels"), if commonly sold. */
+  eatOutWhere: z.string().nullable().optional(),
+  /** Typical price to buy it ready-made, in the user's currency. */
+  eatOutPrice: z.number().min(0).nullable().optional(),
 });
 export type PlannedMeal = z.infer<typeof PlannedMealSchema>;
 
@@ -203,6 +209,8 @@ export const DeliverySuggestionSchema = z.object({
   estimatedFatG: z.number().min(0),
   deliveryTimeMin: z.number().min(0).nullable(),
   rating: z.number().min(0).max(5).nullable(),
+  /** Restaurant locality / distance as given by the delivery app. */
+  area: z.string().nullable().default(null),
   why: z.string(),
   cautions: z.string(),
 });

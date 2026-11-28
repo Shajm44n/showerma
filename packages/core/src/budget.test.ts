@@ -11,6 +11,7 @@ const s = (over: Partial<DeliverySuggestion>): DeliverySuggestion => ({
   estimatedFatG: 15,
   deliveryTimeMin: 30,
   rating: 4.2,
+  area: null,
   why: "",
   cautions: "",
   ...over,

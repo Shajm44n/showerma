@@ -5,22 +5,27 @@ import { buildUserContext } from "@/lib/context";
 import { IMAGE_TYPES, saveUpload } from "@/lib/uploads";
 import { getUserId } from "@/lib/user";
 
-/** Upload a meal photo and get a nutrition estimate (not logged until the user confirms). */
+/**
+ * Get a nutrition estimate for a meal from a photo (camera or gallery) and/or a text
+ * description. Nothing is logged until the user confirms.
+ */
 export const POST = route(async (req: Request) => {
   const form = await req.formData();
   const file = form.get("photo");
-  const hint = form.get("hint");
-  if (!(file instanceof File)) return jsonError(400, "Attach a photo of your meal.");
+  const rawHint = form.get("hint");
+  const hint = typeof rawHint === "string" && rawHint.trim() ? rawHint.trim().slice(0, 300) : undefined;
+  const hasPhoto = file instanceof File && file.size > 0;
+  if (!hasPhoto && !hint) return jsonError(400, "Add a photo or describe what you ate.");
 
   const userId = await getUserId();
-  const stored = await saveUpload(file, "meals", IMAGE_TYPES);
+  const stored = hasPhoto ? await saveUpload(file, "meals", IMAGE_TYPES) : null;
   const ctx = await buildUserContext(userId);
   const estimate = await getAI().estimateMeal(
-    { base64: stored.base64, mediaType: stored.mediaType },
-    typeof hint === "string" && hint ? hint.slice(0, 200) : undefined,
+    stored ? { base64: stored.base64, mediaType: stored.mediaType } : null,
+    hint,
     ctx,
   );
-  return NextResponse.json({ estimate, photoPath: stored.relPath });
+  return NextResponse.json({ estimate, photoPath: stored?.relPath ?? null });
 });
 
 /** AI calls on free models can be slow (Vercel allows up to 300 s). */
