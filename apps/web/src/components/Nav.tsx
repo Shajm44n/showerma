@@ -76,7 +76,7 @@ export function BottomTabs({ labels = {} }: { labels?: NavLabels }) {
       {/* Phone: bottom tab bar */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid grid-cols-5 rounded-3xl bg-white/95 shadow-[0_10px_30px_-10px_rgba(16,24,40,0.35)] ring-1 ring-stone-200/70 backdrop-blur sm:hidden"
       >
         {TABS.map(({ href, key, Icon, ...rest }) => {
           const primary = "primary" in rest && rest.primary;
@@ -86,11 +86,11 @@ export function BottomTabs({ labels = {} }: { labels?: NavLabels }) {
             href={href}
             aria-current={active(href) ? "page" : undefined}
             className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${
-              active(href) ? "font-semibold text-brand-700" : "text-stone-500"
+              active(href) ? "font-bold text-brand-700" : "text-stone-500"
             }`}
           >
             {primary ? (
-              <span className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg ring-4 ring-white">
+              <span className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-teal-500 text-white shadow-lg ring-4 ring-[#f6f7f3]">
                 <Icon />
               </span>
             ) : (

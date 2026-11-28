@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MicIcon } from "@/components/Icons";
-import { canSpeak, speak, stopSpeaking, useSpeechRecognition, type SpeechLang } from "@/lib/speech";
+import { canSpeak, speak, stopSpeaking, useSpeechRecognition, useVoices, type SpeechLang } from "@/lib/speech";
 
 interface Msg {
   role: "user" | "assistant";
@@ -18,12 +18,15 @@ export function Chat({
   prefill,
   starters,
   lang = "en",
+  premiumVoice = false,
 }: {
   name: string;
   initial: Msg[];
   prefill?: string;
   starters: string[];
   lang?: SpeechLang;
+  /** Server text-to-speech (human-sounding) is configured. */
+  premiumVoice?: boolean;
 }) {
   const [messages, setMessages] = useState<Msg[]>(initial);
   const [input, setInput] = useState(prefill ?? "");
@@ -34,6 +37,9 @@ export function Chat({
   const [mode, setMode] = useState<Mode>("idle");
   const bottom = useRef<HTMLDivElement>(null);
   const speech = useSpeechRecognition();
+  const { voices, chosen, choose } = useVoices(lang);
+  const [voiceMenu, setVoiceMenu] = useState(false);
+  const usePremium = premiumVoice && lang === "en" && chosen !== "__phone__";
   const convoRef = useRef(false);
 
   useEffect(() => {
@@ -105,14 +111,19 @@ export function Chat({
       const reply = await sendMessage(text);
       if (!reply || !opts.speakReply) return;
       setMode("speaking");
-      speak(reply, lang, () => {
-        setMode("idle");
-        if (convoRef.current) listenOnce(true);
-      });
+      speak(
+        reply,
+        lang,
+        () => {
+          setMode("idle");
+          if (convoRef.current) listenOnce(true);
+        },
+        { premium: usePremium },
+      );
     },
     // listenOnce is defined below and stable for the component's life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sendMessage, lang],
+    [sendMessage, lang, usePremium],
   );
 
   function listenOnce(inConversation: boolean) {
@@ -175,15 +186,20 @@ export function Chat({
     <div className="card flex h-[calc(100dvh-15rem)] min-h-96 flex-col sm:h-[68vh]">
       <div className="-mt-1 mb-2 flex items-center justify-between gap-2">
         {ttsOk ? (
-          <button
-            type="button"
-            onClick={toggleTalkBack}
-            aria-pressed={talkBack}
-            className={`rounded-lg px-2 py-1.5 text-sm ${talkBack ? "bg-brand-50 font-medium text-brand-700" : "text-stone-500 hover:bg-stone-100"}`}
-            data-testid="talk-back"
-          >
-            {talkBack ? "🔊 Talks back" : "🔇 Talk back off"}
-          </button>
+          <span className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={toggleTalkBack}
+              aria-pressed={talkBack}
+              className={`rounded-full px-3 py-1.5 text-sm ${talkBack ? "bg-brand-50 font-semibold text-brand-700" : "text-stone-500 hover:bg-stone-100"}`}
+              data-testid="talk-back"
+            >
+              {talkBack ? "🔊 Talks back" : "🔇 Talk back off"}
+            </button>
+            <button type="button" onClick={() => setVoiceMenu((v) => !v)} className="rounded-full px-3 py-1.5 text-sm text-stone-500 hover:bg-stone-100" aria-expanded={voiceMenu} data-testid="voice-menu">
+              🎙 Voice
+            </button>
+          </span>
         ) : (
           <span />
         )}
@@ -193,6 +209,34 @@ export function Chat({
           </button>
         )}
       </div>
+
+      {voiceMenu && (
+        <div className="mb-2 space-y-2 rounded-2xl bg-stone-50 p-3 text-sm" data-testid="voice-picker">
+          <label className="block">
+            <span className="label">Who should I sound like?</span>
+            <select className="input" value={chosen || (usePremium ? "" : (voices[0]?.name ?? ""))} onChange={(e) => choose(e.target.value)} aria-label="Voice">
+              {premiumVoice && lang === "en" && <option value="">✨ FitEat human voice (premium)</option>}
+              {premiumVoice && lang === "en" && <option value="__phone__">Best voice on this phone</option>}
+              {voices.slice(0, 12).map((v) => (
+                <option key={v.name} value={v.name}>
+                  {v.name.replace(/^Microsoft |^Google /, "")} ({v.lang})
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="btn-secondary !min-h-10"
+            onClick={() => speak(lang === "ml" ? "നമസ്കാരം! ഇന്ന് എന്ത് കഴിക്കണം എന്ന് നമുക്ക് നോക്കാം." : "Hey! Let's figure out what's for lunch, without blowing the budget.", lang, undefined, { premium: usePremium })}
+          >
+            ▶ Hear it
+          </button>
+          <p className="text-xs text-stone-500">
+            The most natural voices are the ones marked Natural, Neural or Online (Edge, Windows, newer Android). You can add more
+            voices in your phone&apos;s text-to-speech settings.
+          </p>
+        </div>
+      )}
 
       <div className="flex-1 space-y-3 overflow-y-auto pr-1" aria-live="polite">
         {messages.length === 0 && (

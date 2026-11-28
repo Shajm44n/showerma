@@ -1,9 +1,9 @@
 "use client";
 
-import { allowanceFor, formatMoney, MealSlot, sumNutrients, type FoodItem, type MealEstimate, type SlotAllowance } from "@fiteat/core";
+import { MealSlot, type FoodItem, type MealEstimate, type SlotAllowance } from "@fiteat/core";
+import { MealEditor } from "@/components/MealEditor";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { AiNotice } from "@/components/AiNotice";
 import { CameraIcon, ImageIcon, MicIcon, PencilIcon } from "@/components/Icons";
 import { QuickAddFood } from "@/components/QuickAddFood";
 import { VoiceInput } from "@/components/VoiceInput";
@@ -62,7 +62,9 @@ export function MealLogger({
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [cost, setCost] = useState("");
   const [saved, setSaved] = useState<string | null>(null);
+  const [savedNote, setSavedNote] = useState<string | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(voice);
+  const [editorKey, setEditorKey] = useState(0);
 
   function pickPhoto(file: File | undefined) {
     if (!file) return;
@@ -81,6 +83,7 @@ export function MealLogger({
         ? { ...est, title: `${est.title}, ${item.name}`, items: [...est.items, item] }
         : { title: item.name, items: [item], confidence: "high", notes: "From FitEat's Kerala food library (approximate values for a typical home portion)." },
     );
+    setEditorKey((k) => k + 1);
     setStep("review");
   }
 
@@ -113,6 +116,7 @@ export function MealLogger({
       const res = await send<{ estimate: MealEstimate; photoPath: string | null }>("/api/meals/estimate", form);
       setEstimate(res.estimate);
       setPhotoPath(res.photoPath);
+      setEditorKey((k) => k + 1);
       setStep("review");
     } catch (err) {
       setError((err as Error).message);
@@ -134,34 +138,6 @@ export function MealLogger({
     setVoiceOpen(false);
   }
 
-  function updateItem(i: number, patch: Partial<FoodItem>) {
-    setEstimate((est) => est && { ...est, items: est.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) });
-  }
-
-  async function log() {
-    if (!estimate) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await send("/api/meals", {
-        slot,
-        title: estimate.title,
-        items: estimate.items,
-        photoPath: photoPath ?? undefined,
-        cost: cost ? Number(cost) : undefined,
-      });
-      const title = estimate.title;
-      reset();
-      setSaved(title);
-      router.refresh();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const totals = estimate ? sumNutrients(estimate.items) : null;
 
   return (
     <div className="space-y-4">
@@ -169,9 +145,14 @@ export function MealLogger({
       <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} data-testid="camera-input" />
       <input ref={galleryInput} type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} data-testid="gallery-input" />
 
-      {saved && <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-700">✓ Logged “{saved}”.</p>}
+      {saved && (
+        <p className="rounded-2xl bg-brand-50 p-3 text-sm text-brand-700" role="status">
+          ✓ Logged “{saved}”. You can edit it any time below.
+          {savedNote && <span className="mt-1 block text-xs text-stone-600">{savedNote}</span>}
+        </p>
+      )}
 
-      <div>
+      <div className={step === "review" ? "hidden" : ""}>
         <span className="label">{L["log.whichMeal"]}</span>
         <div className="grid grid-cols-4 gap-2">
           {MealSlot.options.map((s) => (
@@ -254,78 +235,33 @@ export function MealLogger({
         </div>
       )}
 
-      {step === "review" && estimate && totals && (
-        <div className="space-y-3">
-          <AiNotice compact />
-          <label className="block">
-            <span className="label">Meal name</span>
-            <input className="input" value={estimate.title} onChange={(e) => setEstimate({ ...estimate, title: e.target.value })} />
-          </label>
-          <p className="text-xs text-stone-500">
-            Confidence: {estimate.confidence}. {estimate.notes}
-          </p>
-          <ul className="space-y-2">
-            {estimate.items.map((it, i) => (
-              <li key={i} className="rounded-xl border border-stone-200 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="font-medium">{it.name}</div>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${it.name}`}
-                    className="-m-2 p-2 text-red-600"
-                    onClick={() => setEstimate({ ...estimate, items: estimate.items.filter((_, j) => j !== i) })}
-                  >
-                    ✕
-                  </button>
-                </div>
-                <input className="input mt-2" value={it.portion} onChange={(e) => updateItem(i, { portion: e.target.value })} aria-label="Portion" />
-                <div className="mt-2 grid grid-cols-4 gap-2">
-                  {(
-                    [
-                      ["calories", "kcal"],
-                      ["proteinG", "Protein g"],
-                      ["carbsG", "Carbs g"],
-                      ["fatG", "Fat g"],
-                    ] as const
-                  ).map(([k, label]) => (
-                    <label key={k} className="text-xs text-stone-500">
-                      {label}
-                      <input
-                        className="input mt-0.5 px-2 text-center"
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        value={Math.round(it[k])}
-                        onChange={(e) => updateItem(i, { [k]: Number(e.target.value) })}
-                      />
-                    </label>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
-          <QuickAddFood
-            lang={lang}
-            labels={{ quickAdd: "Add another dish", quickAddHint: L["log.quickAddHint"], servings: L["log.servings"] }}
-            onAdd={(item) => addLibraryItem(item)}
-          />
-          <div className="rounded-xl bg-stone-100 p-3 text-sm font-medium">
-            Total: {Math.round(totals.calories)} kcal · P {Math.round(totals.proteinG)} g · C {Math.round(totals.carbsG)} g · F {Math.round(totals.fatG)} g
-          </div>
-          {allowances.length > 0 && <MealShare a={allowanceFor(allowances, slot)} kcal={totals.calories} cost={cost ? Number(cost) : null} label={SLOT_LABEL[slot]} currency={currency} />}
-          <label className="block">
-            <span className="label">What did it cost? (optional, counts toward today&apos;s budget)</span>
-            <input className="input" type="number" inputMode="decimal" min={0} value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
-          </label>
-          <div className="flex gap-2">
-            <button type="button" className="btn flex-1" onClick={log} disabled={busy || estimate.items.length === 0}>
-              {L["log.logMeal"]}
-            </button>
-            <button type="button" className="btn-secondary" onClick={reset} disabled={busy}>
-              {L["log.cancel"]}
-            </button>
-          </div>
-        </div>
+      {step === "review" && estimate && (
+        <MealEditor
+          key={editorKey}
+          mode="new"
+          initial={{
+            title: estimate.title,
+            slot,
+            items: estimate.items,
+            cost: cost ? Number(cost) : null,
+            photoPath,
+            photoPreview: preview,
+            photoFile: photoPath ? null : photo,
+            confidence: estimate.confidence,
+            notes: estimate.notes,
+          }}
+          slotLabels={SLOT_LABEL}
+          lang={lang}
+          allowances={allowances}
+          currency={currency}
+          onSaved={(title, info) => {
+            reset();
+            setSaved(title);
+            setSavedNote(info?.photoNotStored ? "The photo was used for the estimate but not saved: photo storage isn't set up on this server yet." : null);
+            router.refresh();
+          }}
+          onCancel={reset}
+        />
       )}
 
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -349,17 +285,3 @@ function BigChoice({ icon, title, sub, onClick }: { icon: React.ReactNode; title
   );
 }
 
-/** How this meal compares with its share of the day. */
-function MealShare({ a, kcal, cost, label, currency }: { a: SlotAllowance; kcal: number; cost: number | null; label: string; currency: string }) {
-  const kcalRoom = a.calories;
-  const overKcal = kcal > kcalRoom * 1.1;
-  const overBudget = cost !== null && a.budget !== null && cost > a.budget;
-  return (
-    <p className={`rounded-xl p-3 text-sm ${overKcal || overBudget ? "bg-amber-50 text-amber-900" : "bg-brand-50 text-brand-700"}`} data-testid="meal-share">
-      {label} share{a.logged ? " left" : ""}: up to {kcalRoom} kcal{a.budget !== null ? ` · ${formatMoney(a.budget, currency)}` : ""}.{" "}
-      {overKcal || overBudget
-        ? "This is more than this meal's share, so your next meals will be smaller. That's fine once in a while."
-        : "Nicely within this meal's share."}
-    </p>
-  );
-}

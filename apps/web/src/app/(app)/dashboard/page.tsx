@@ -5,7 +5,6 @@ import { AiNotice } from "@/components/AiNotice";
 import { BadgeCelebration } from "@/components/BadgeCelebration";
 import { CalorieRing } from "@/components/CalorieRing";
 import { Glp1Card, OccasionCard, RetestCard } from "@/components/HealthCards";
-import { BagIcon, ChatIcon, MicIcon } from "@/components/Icons";
 import { LabFlags } from "@/components/LabFlags";
 import { WeightChart } from "@/components/WeightChart";
 import { db } from "@/lib/db";
@@ -13,12 +12,23 @@ import { t } from "@/lib/i18n";
 import { requireContext, WEEKDAYS } from "@/lib/page";
 import { loadProgress } from "@/lib/progress";
 
-const SLOTS: { slot: MealSlot; emoji: string }[] = [
-  { slot: "breakfast", emoji: "🌅" },
-  { slot: "lunch", emoji: "🍛" },
-  { slot: "snack", emoji: "🍎" },
-  { slot: "dinner", emoji: "🌙" },
+const SLOTS: { slot: MealSlot; emoji: string; bg: string }[] = [
+  { slot: "breakfast", emoji: "🌅", bg: "bg-amber-100" },
+  { slot: "lunch", emoji: "🍛", bg: "bg-orange-100" },
+  { slot: "snack", emoji: "🍪", bg: "bg-pink-100" },
+  { slot: "dinner", emoji: "🌙", bg: "bg-indigo-100" },
 ];
+
+function QuickTile({ href, emoji, label, tone, testId }: { href: string; emoji: string; label: string; tone: string; testId?: string }) {
+  return (
+    <Link href={href} data-testid={testId} className="flex flex-col items-center gap-1.5 rounded-3xl bg-white p-2.5 text-center shadow-sm ring-1 ring-stone-200/70 transition active:scale-95">
+      <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tone} text-2xl shadow-md`} aria-hidden>
+        {emoji}
+      </span>
+      <span className="text-xs font-semibold leading-tight text-stone-700">{label}</span>
+    </Link>
+  );
+}
 
 export default async function DashboardPage() {
   const { userId, ctx } = await requireContext();
@@ -45,37 +55,39 @@ export default async function DashboardPage() {
     <div className="space-y-5">
       <BadgeCelebration badges={newBadges} />
 
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">
-            {L("today.hi")} {p.name} 👋
-          </h1>
-          <p className="text-sm text-stone-600">{todayName}</p>
+      {/* Hero: greeting, streak, calories ring and macros on a gradient */}
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-600 via-emerald-500 to-teal-400 p-5 text-white shadow-[0_18px_40px_-18px_rgba(3,152,85,0.7)]">
+        <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/15 blur-2xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-cyan-300/30 blur-2xl" aria-hidden />
+        <div className="relative flex items-start justify-between gap-3">
+          <div>
+            <p className="text-sm text-white/80">{todayName}</p>
+            <h1 className="text-2xl font-extrabold">
+              {L("today.hi")} {p.name} 👋
+            </h1>
+          </div>
+          <Link href="/progress" className="flex shrink-0 items-center gap-1.5" aria-label="Your progress">
+            <span className="chip bg-white/20 px-3 py-1.5 text-sm text-white backdrop-blur">🔥 {progress.streak}</span>
+            <span className="chip bg-white/20 px-3 py-1.5 text-sm text-white backdrop-blur">⭐ Lv {progress.level.number}</span>
+          </Link>
         </div>
-        <Link href="/progress" className="flex shrink-0 items-center gap-2" aria-label="Your progress">
-          <span className="chip bg-orange-100 px-3 py-1.5 text-sm text-orange-800">🔥 {progress.streak}</span>
-          <span className="chip bg-brand-100 px-3 py-1.5 text-sm text-brand-700">Lv {progress.level.number}</span>
-        </Link>
-      </div>
 
-      {/* Calories ring + macros */}
-      <section className="card">
-        <div className="flex items-center gap-4">
-          <CalorieRing eaten={cal.eaten} target={cal.target} />
+        <div className="relative mt-4 flex items-center gap-4">
+          <CalorieRing eaten={cal.eaten} target={cal.target} onDark />
           <dl className="grid flex-1 gap-2 text-sm">
             <div className="flex justify-between">
-              <dt className="text-stone-500">{L("today.eaten")}</dt>
-              <dd className="font-semibold">{cal.eaten} kcal</dd>
+              <dt className="text-white/80">{L("today.eaten")}</dt>
+              <dd className="font-bold">{cal.eaten} kcal</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-stone-500">{L("today.target")}</dt>
-              <dd className="font-semibold">{cal.target} kcal</dd>
+              <dt className="text-white/80">{L("today.target")}</dt>
+              <dd className="font-bold">{cal.target} kcal</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-stone-500">{L("today.budgetLeft")}</dt>
-              <dd className="font-semibold">
+              <dt className="text-white/80">{L("today.budgetLeft")}</dt>
+              <dd className="font-bold">
                 {ctx.budget.remaining === null ? (
-                  <Link href="/onboarding" className="text-brand-700 underline">
+                  <Link href="/onboarding" className="underline">
                     {L("today.set")}
                   </Link>
                 ) : (
@@ -85,22 +97,22 @@ export default async function DashboardPage() {
             </div>
           </dl>
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-3">
+        <div className="relative mt-4 grid grid-cols-3 gap-3">
           {(
             [
-              ["proteinG", "Protein", "bg-sky-500"],
-              ["carbsG", "Carbs", "bg-amber-500"],
-              ["fatG", "Fat", "bg-rose-500"],
+              ["proteinG", "Protein"],
+              ["carbsG", "Carbs"],
+              ["fatG", "Fat"],
             ] as const
-          ).map(([key, label, color]) => {
+          ).map(([key, label]) => {
             const m = macro(key);
             return (
-              <div key={key}>
-                <div className="text-xs text-stone-500">{label}</div>
-                <div className="mt-1 h-1.5 rounded-full bg-stone-100">
-                  <div className={`h-1.5 rounded-full ${color}`} style={{ width: `${Math.min(100, m.ratio * 100)}%` }} />
+              <div key={key} className="rounded-2xl bg-white/15 p-2 backdrop-blur">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/80">{label}</div>
+                <div className="mt-1 h-1.5 rounded-full bg-white/25">
+                  <div className="h-1.5 rounded-full bg-white" style={{ width: `${Math.min(100, m.ratio * 100)}%` }} />
                 </div>
-                <div className="mt-1 text-xs font-medium">
+                <div className="mt-1 text-xs font-bold">
                   {m.eaten}/{m.target} g
                 </div>
               </div>
@@ -108,6 +120,14 @@ export default async function DashboardPage() {
           })}
         </div>
       </section>
+
+      {/* Quick actions */}
+      <nav aria-label="Quick actions" className="grid grid-cols-4 gap-2">
+        <QuickTile href="/meals?voice=1" emoji="🎤" label={p.language === "ml" ? "പറയൂ" : "Say it"} tone="from-violet-500 to-fuchsia-500" testId="today-voice" />
+        <QuickTile href="/meals" emoji="📸" label={p.language === "ml" ? "ഫോട്ടോ" : "Snap"} tone="from-rose-500 to-orange-400" />
+        <QuickTile href="/delivery" emoji="🛵" label={L("today.orderFood")} tone="from-amber-400 to-orange-500" />
+        <QuickTile href="/companion" emoji="💬" label={L("today.askCoach")} tone="from-sky-500 to-indigo-500" />
+      </nav>
 
       {progress.paceWarning && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">⚠️ {progress.paceWarning}</p>}
 
@@ -134,7 +154,7 @@ export default async function DashboardPage() {
       <section className="card !p-0">
         <h2 className="px-4 pt-4 font-semibold sm:px-5">{L("today.meals")}</h2>
         <ul className="divide-y divide-stone-100">
-          {SLOTS.map(({ slot, emoji }) => {
+          {SLOTS.map(({ slot, emoji, bg }) => {
             const label = L(`slot.${slot}`);
             const logged = ctx.today.meals.filter((m) => m.slot === slot);
             const planned = todayPlan?.meals.find((m) => m.slot === slot);
@@ -142,7 +162,7 @@ export default async function DashboardPage() {
             const share = allowanceFor(ctx.allowances, slot);
             return (
               <li key={slot} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-stone-100 text-xl" aria-hidden>
+                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${bg} text-2xl`} aria-hidden>
                   {emoji}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -159,7 +179,13 @@ export default async function DashboardPage() {
                     )}
                   </div>
                   {logged.length > 0 ? (
-                    <div className="truncate text-sm text-stone-500">{logged.map((m) => m.title).join(", ")}</div>
+                    <div className="flex flex-wrap gap-x-2 text-sm">
+                      {logged.map((m) => (
+                        <Link key={m.id} href={`/meals?edit=${m.id}#history`} className="truncate text-stone-600 underline decoration-stone-300 underline-offset-2" data-testid="today-meal">
+                          {m.title} ✎
+                        </Link>
+                      ))}
+                    </div>
                   ) : planned ? (
                     <div className="truncate text-sm text-stone-500">
                       {L("today.suggested")}: {planned.dish} · {Math.round(planned.calories)} kcal
@@ -172,7 +198,7 @@ export default async function DashboardPage() {
                 <Link
                   href={`/meals?slot=${slot}`}
                   aria-label={`Add ${label}`}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-brand-600 text-2xl leading-none text-brand-700"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-teal-500 text-2xl leading-none text-white shadow-sm"
                 >
                   +
                 </Link>
@@ -186,23 +212,6 @@ export default async function DashboardPage() {
           </div>
         )}
       </section>
-
-      <Link
-        href="/meals?voice=1"
-        className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-brand-600 font-semibold text-white shadow-sm"
-        data-testid="today-voice"
-      >
-        <MicIcon /> {p.language === "ml" ? "എന്ത് കഴിച്ചു? പറയൂ" : "Say what you ate"}
-      </Link>
-
-      <div className="grid grid-cols-2 gap-2">
-        <Link href="/delivery" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white font-medium">
-          <BagIcon /> {L("today.orderFood")}
-        </Link>
-        <Link href="/companion" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white font-medium">
-          <ChatIcon /> {L("today.askCoach")}
-        </Link>
-      </div>
 
       <Link href="/health#activity" className="card flex items-center justify-between gap-3" data-testid="exercise-card">
         <span>

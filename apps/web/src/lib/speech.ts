@@ -125,22 +125,150 @@ export function canSpeak(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
-/** Reads text aloud in an Indian English or Malayalam voice where the phone has one. */
-export function speak(text: string, lang: SpeechLang, onEnd?: () => void) {
+const VOICE_KEY = (lang: SpeechLang) => `fiteat.voice.${lang}`;
+
+/**
+ * Ranks the phone's voices so the most natural-sounding one comes first: neural / "Natural"
+ * voices (Edge, Windows, newer Android), Indian English or Malayalam accents, and well-known
+ * warm voices such as Microsoft Neerja or Google English (India). Robotic engines go last.
+ */
+export function voiceScore(v: { name: string; lang: string; localService?: boolean }, lang: SpeechLang): number {
+  const name = v.name.toLowerCase();
+  const l = v.lang.toLowerCase().replace("_", "-");
+  let score = 0;
+  if (l === BCP47[lang].toLowerCase()) score += 40;
+  else if (l.startsWith(lang)) score += 15;
+  else return -100;
+  if (/natural|neural|online/.test(name)) score += 30;
+  if (/premium|enhanced|studio|wavenet/.test(name)) score += 20;
+  if (/google/.test(name)) score += 12;
+  if (/neerja|sobhana|midhun|prabhat|heera|veena|rishi|isha/.test(name)) score += 18;
+  if (/espeak|compact|robot/.test(name)) score -= 50;
+  return score;
+}
+
+export function rankedVoices(lang: SpeechLang): SpeechSynthesisVoice[] {
+  if (!canSpeak()) return [];
+  return window.speechSynthesis
+    .getVoices()
+    .map((v) => ({ v, s: voiceScore(v, lang) }))
+    .filter((x) => x.s > -100)
+    .sort((a, b) => b.s - a.s)
+    .map((x) => x.v);
+}
+
+/** Voices load asynchronously in most browsers. */
+export function useVoices(lang: SpeechLang) {
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [chosen, setChosen] = useState<string>("");
+  useEffect(() => {
+    if (!canSpeak()) return;
+    const load = () => setVoices(rankedVoices(lang));
+    // Voices and the saved choice exist only in the browser, after hydration.
+     
+    load();
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setChosen(localStorage.getItem(VOICE_KEY(lang)) ?? "");
+    } catch {
+      /* ignore */
+    }
+    window.speechSynthesis.addEventListener?.("voiceschanged", load);
+    return () => window.speechSynthesis.removeEventListener?.("voiceschanged", load);
+  }, [lang]);
+  const choose = (name: string) => {
+    setChosen(name);
+    try {
+      localStorage.setItem(VOICE_KEY(lang), name);
+    } catch {
+      /* ignore */
+    }
+  };
+  return { voices, chosen, choose };
+}
+
+function pickVoice(lang: SpeechLang): SpeechSynthesisVoice | undefined {
+  const ranked = rankedVoices(lang);
+  let saved = "";
+  try {
+    saved = localStorage.getItem(VOICE_KEY(lang)) ?? "";
+  } catch {
+    /* ignore */
+  }
+  return ranked.find((v) => v.name === saved) ?? ranked[0];
+}
+
+/** Short chunks: some browsers cut long utterances off after ~15 seconds. */
+export function sentenceChunks(text: string, max = 220): string[] {
+  const parts = text.match(/[^.!?।]+[.!?।]*\s*/g) ?? [text];
+  const out: string[] = [];
+  let cur = "";
+  for (const p of parts) {
+    if ((cur + p).length > max && cur) {
+      out.push(cur.trim());
+      cur = "";
+    }
+    cur += p;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+let audio: HTMLAudioElement | null = null;
+let speakToken = 0;
+
+function speakWithBrowser(text: string, lang: SpeechLang, onEnd?: () => void, token = speakToken) {
   if (!canSpeak()) return onEnd?.();
   const synth = window.speechSynthesis;
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(speakableText(text));
-  u.lang = BCP47[lang];
-  const voices = synth.getVoices();
-  const voice = voices.find((v) => v.lang === BCP47[lang]) ?? voices.find((v) => v.lang.startsWith(lang));
-  if (voice) u.voice = voice;
-  u.rate = 1.02;
-  u.onend = () => onEnd?.();
-  u.onerror = () => onEnd?.();
-  synth.speak(u);
+  const voice = pickVoice(lang);
+  const chunks = sentenceChunks(speakableText(text));
+  if (!chunks.length) return onEnd?.();
+  chunks.forEach((chunk, i) => {
+    const u = new SpeechSynthesisUtterance(chunk);
+    u.lang = voice?.lang ?? BCP47[lang];
+    if (voice) u.voice = voice;
+    // Slightly slower and lower than default sounds calmer and more human.
+    u.rate = 0.97;
+    u.pitch = 0.98;
+    if (i === chunks.length - 1) {
+      u.onend = () => token === speakToken && onEnd?.();
+      u.onerror = () => token === speakToken && onEnd?.();
+    }
+    synth.speak(u);
+  });
+}
+
+/**
+ * Reads text aloud in the most human voice available: FitEat's premium voice (server
+ * text-to-speech, when configured) or the best natural voice on the phone.
+ */
+export function speak(text: string, lang: SpeechLang, onEnd?: () => void, opts: { premium?: boolean } = {}) {
+  stopSpeaking();
+  const token = ++speakToken;
+  if (opts.premium && lang === "en") {
+    fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: speakableText(text).slice(0, 1500), lang }) })
+      .then(async (res) => {
+        if (token !== speakToken) return;
+        if (!res.ok) throw new Error("tts");
+        const url = URL.createObjectURL(await res.blob());
+        audio = new Audio(url);
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          if (token === speakToken) onEnd?.();
+        };
+        await audio.play();
+      })
+      .catch(() => token === speakToken && speakWithBrowser(text, lang, onEnd, token));
+    return;
+  }
+  speakWithBrowser(text, lang, onEnd, token);
 }
 
 export function stopSpeaking() {
+  speakToken++;
+  if (audio) {
+    audio.pause();
+    audio = null;
+  }
   if (canSpeak()) window.speechSynthesis.cancel();
 }

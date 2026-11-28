@@ -1,4 +1,5 @@
-import { allowanceFor, slotForHour } from "@fiteat/core";
+import { allowanceFor } from "@fiteat/core";
+import { nextMealSlot } from "../context";
 import type { DeliveryResult, GroceryList, Recipe, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
 import type { UserContext } from "../context";
 import type { GroceryChoiceInput } from "./prompts";
@@ -93,11 +94,16 @@ export const mockProvider: AIProvider = {
 
   async estimateMeal(photo, hint): Promise<MealEstimate> {
     if (!photo && hint) {
+      // The editor sends "Current log: … Correction from the user: …" when fixing an estimate.
+      const fix = hint.match(/^Current log: ([\s\S]*?)(?:\. Correction from the user: ([\s\S]*))?$/);
+      const what = (fix?.[1] ?? hint).replace(/\s*\([^)]*\)/g, "").trim();
       return {
-        title: hint.slice(0, 80),
+        title: what.slice(0, 80),
         confidence: "low",
-        notes: "Mock estimate from your description. Set OPENROUTER_API_KEY for a real one.",
-        items: [{ name: hint.slice(0, 60), portion: "1 serving", calories: 450, proteinG: 15, carbsG: 60, fatG: 15, fiberG: 5 }],
+        notes: fix?.[2]
+          ? `Mock re-estimate with your correction ("${fix[2].slice(0, 80)}"). Set OPENROUTER_API_KEY for a real one.`
+          : "Mock estimate from your description. Set OPENROUTER_API_KEY for a real one.",
+        items: [{ name: what.slice(0, 60), portion: "1 serving", calories: 450, proteinG: 15, carbsG: 60, fatG: 15, fiberG: 5 }],
       };
     }
     return {
@@ -192,8 +198,7 @@ export const mockProvider: AIProvider = {
 
   companionReply(ctx: UserContext, history: ChatTurn[]) {
     const last = history.at(-1)?.content ?? "";
-    const hour = new Date().getHours();
-    const slot = slotForHour(hour);
+    const slot = nextMealSlot(ctx);
     const a = allowanceFor(ctx.allowances, slot);
     const budget = a.budget !== null ? ` and about ₹${a.budget}` : "";
     const pick =

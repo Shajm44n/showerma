@@ -13,7 +13,7 @@ export const POST = route(async (req: Request) => {
   const form = await req.formData();
   const file = form.get("photo");
   const rawHint = form.get("hint");
-  const hint = typeof rawHint === "string" && rawHint.trim() ? rawHint.trim().slice(0, 300) : undefined;
+  const hint = typeof rawHint === "string" && rawHint.trim() ? rawHint.trim().slice(0, 800) : undefined;
   const hasPhoto = file instanceof File && file.size > 0;
   if (!hasPhoto && !hint) return jsonError(400, "Add a photo or describe what you ate.");
 

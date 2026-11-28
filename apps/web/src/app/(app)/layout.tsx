@@ -25,9 +25,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const labels = strings(lang, NAV_KEYS);
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-4" lang={lang === "ml" ? "ml" : "en"}>
-      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b border-stone-200 bg-stone-50/95 px-4 py-2 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-4">
-        <Link href="/dashboard" className="text-xl font-bold text-brand-700">
-          FitEat
+      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b border-stone-200/70 bg-[#f6f7f3]/90 px-4 py-2 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-4">
+        <Link href="/dashboard" className="flex items-center gap-1.5 text-xl font-extrabold tracking-tight">
+          <span aria-hidden>🥗</span>
+          <span className="brand-text">FitEat</span>
         </Link>
         <Nav labels={labels} />
       </header>
@@ -37,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       )}
       <main className="flex-1 pt-4 pb-28 sm:pt-0 sm:pb-10">{children}</main>
-      <footer className="mb-20 border-t border-stone-200 py-4 sm:mb-0">
+      <footer className="mb-24 border-t border-stone-200 py-4 sm:mb-0">
         <Disclaimer />
       </footer>
       <BottomTabs labels={labels} />

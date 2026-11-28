@@ -1,4 +1,7 @@
 import {
+  SLOT_ORDER,
+  slotForHour,
+  type MealSlot,
   mealAllowances,
   type SlotAllowance,
   bmi,
@@ -43,7 +46,7 @@ export interface UserContext {
   todayDate: string;
   plan: MealPlan | null;
   today: {
-    meals: { slot: string; title: string; calories: number; cost: number | null }[];
+    meals: { id: string; slot: string; title: string; calories: number; cost: number | null }[];
     progress: ReturnType<typeof dailyProgress>;
   };
   weights: { date: string; weightKg: number }[];
@@ -55,6 +58,14 @@ export interface UserContext {
 /** The user's time zone (from their device at onboarding), else DEFAULT_TIMEZONE, else India. */
 export function userTimeZone(p: { timezone?: string } | null | undefined): string {
   return p?.timezone || process.env.DEFAULT_TIMEZONE || "Asia/Kolkata";
+}
+
+/** The meal to plan for now: by the user's local time, moving on if that meal is already eaten. */
+export function nextMealSlot(ctx: UserContext): MealSlot {
+  const hour = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: userTimeZone(ctx.profile) }));
+  const order = SLOT_ORDER;
+  const now = order.indexOf(slotForHour(hour));
+  return order.slice(now).find((s) => !ctx.allowances.find((a) => a.slot === s)?.logged) ?? order[now]!;
 }
 
 /** Today's date (YYYY-MM-DD) in the user's time zone. */
@@ -107,7 +118,7 @@ export async function buildUserContext(userId: string): Promise<UserContext | nu
     todayDate: today,
     plan: plan.success ? plan.data : null,
     today: {
-      meals: meals.map((m) => ({ slot: m.slot, title: m.title, calories: Math.round(m.calories), cost: m.cost })),
+      meals: meals.map((m) => ({ id: m.id, slot: m.slot, title: m.title, calories: Math.round(m.calories), cost: m.cost })),
       progress: dailyProgress(sumNutrients(meals), macros),
     },
     weights: weights.map((w) => ({ date: w.date.toISOString().slice(0, 10), weightKg: w.weightKg })).reverse(),
