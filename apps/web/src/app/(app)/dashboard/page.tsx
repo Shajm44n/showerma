@@ -1,4 +1,4 @@
-import { allowanceFor, formatMoney, type MealSlot } from "@fiteat/core";
+import { allowanceFor, formatMoney, OCCASIONS, type MealSlot } from "@fiteat/core";
 import { DismissCheers } from "@/app/(app)/family/FamilyForms";
 import Link from "next/link";
 import { AiNotice } from "@/components/AiNotice";
@@ -40,7 +40,7 @@ export default async function DashboardPage() {
     db.cheer.findMany({ where: { toUserId: userId, readAt: null }, orderBy: { createdAt: "desc" }, take: 3 }),
     // The nearest feast from 7 days ago (for "back on track") to 7 days ahead.
     db.occasion.findFirst({
-      where: { userId, date: { gte: new Date(todayMidnight.getTime() - 2 * 86_400_000), lte: new Date(todayMidnight.getTime() + 7 * 86_400_000) } },
+      where: { userId, kind: { in: Object.keys(OCCASIONS) }, date: { gte: new Date(todayMidnight.getTime() - 2 * 86_400_000), lte: new Date(todayMidnight.getTime() + 7 * 86_400_000) } },
       orderBy: { date: "asc" },
     }),
   ]);
@@ -152,7 +152,12 @@ export default async function DashboardPage() {
 
       {/* Meals by slot */}
       <section className="card !p-0">
-        <h2 className="px-4 pt-4 font-semibold sm:px-5">{L("today.meals")}</h2>
+        <div className="flex items-center justify-between px-4 pt-4 sm:px-5">
+          <h2 className="font-semibold">{L("today.meals")}</h2>
+          <Link href="/calendar" className="text-sm font-semibold text-brand-700" data-testid="today-calendar">
+            📅 {p.language === "ml" ? "കലണ്ടർ" : "Calendar"}
+          </Link>
+        </div>
         <ul className="divide-y divide-stone-100">
           {SLOTS.map(({ slot, emoji, bg }) => {
             const label = L(`slot.${slot}`);

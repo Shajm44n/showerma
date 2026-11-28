@@ -64,7 +64,7 @@ describe("helpers", () => {
 
   it("reads output_text and surfaces errors", () => {
     expect(outputText({ output: [{ type: "reasoning" }, { type: "message", content: [{ type: "output_text", text: "hi" }] }] })).toBe("hi");
-    expect(() => outputText({ error: { message: "boom" } })).toThrow(/boom/);
+    expect(() => outputText({ error: { message: "boom" } })).toThrow(/couldn't answer just now|boom/);
     expect(() => outputText({ status: "incomplete", output: [] })).toThrow(/cut off/);
   });
 
@@ -148,7 +148,7 @@ describe("provider", () => {
 
   it("fails clearly without an API key", async () => {
     vi.stubEnv("OPENROUTER_API_KEY", "");
-    await expect(openRouterProvider.estimateMeal({ base64: "A", mediaType: "image/png" }, undefined, null)).rejects.toThrow(/OPENROUTER_API_KEY/);
+    await expect(openRouterProvider.estimateMeal({ base64: "A", mediaType: "image/png" }, undefined, null)).rejects.toThrow(/taking a short break/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

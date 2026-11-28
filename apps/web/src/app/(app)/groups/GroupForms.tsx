@@ -24,7 +24,7 @@ export function GroupForms() {
     <div className="grid gap-4 md:grid-cols-2">
       <form className="card space-y-2" onSubmit={(e) => (e.preventDefault(), go({ action: "create", name }))}>
         <h2 className="font-semibold">Start a group</h2>
-        <p className="text-sm text-stone-600">Office, family, church or residents&apos; association: up to 50 people.</p>
+        <p className="text-sm text-stone-600">Office, family, friends or residents&apos; association: up to 50 people.</p>
         <div className="flex gap-2">
           <input className="input" required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Kakkanad office" aria-label="Group name" />
           <button className="btn shrink-0">Create</button>

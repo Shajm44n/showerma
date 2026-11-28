@@ -18,6 +18,7 @@ const TABS = [
 /** Shown as icons in the phone header (`phone`) and as text links on larger screens. */
 const SECONDARY = [
   { href: "/recipes", key: "nav.cook", Icon: CalendarIcon, phone: false },
+  { href: "/calendar", key: "nav.calendar", Icon: CalendarIcon, phone: false },
   { href: "/delivery", key: "nav.order", Icon: BagIcon, phone: true },
   { href: "/health", key: "nav.health", Icon: HeartIcon, phone: true },
   { href: "/family", key: "nav.family", Icon: FamilyIcon, phone: true },

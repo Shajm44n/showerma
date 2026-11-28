@@ -153,7 +153,7 @@ export function MealHistory({
                   info?.deleted
                     ? `Deleted “${title}”.`
                     : info?.photoNotStored
-                      ? `Saved “${title}”. The photo couldn't be stored on this server yet.`
+                      ? `Saved “${title}”. We used the photo for the calories; photos aren't kept yet.`
                       : `Saved “${title}”.`,
                 );
                 router.refresh();

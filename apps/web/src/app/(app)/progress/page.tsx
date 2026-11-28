@@ -15,9 +15,14 @@ export default async function ProgressPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Your progress</h1>
-        <Link href="/groups" className="btn-secondary">
-          👥 Group challenges
-        </Link>
+        <span className="flex gap-2">
+          <Link href="/calendar" className="btn-secondary" data-testid="calendar-link">
+            📅 Calendar
+          </Link>
+          <Link href="/groups" className="btn-secondary">
+            👥 Groups
+          </Link>
+        </span>
       </div>
 
       <section className="card space-y-3">

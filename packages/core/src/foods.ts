@@ -70,7 +70,7 @@ export const KERALA_FOODS: LibraryFood[] = [
   f("buttermilk", "Buttermilk (sambharam)", "സംഭാരം", "1 glass", 45, 2, 4, 2, 0, ["veg"], ["moru"]),
   f("papadam", "Papadam (fried)", "പപ്പടം", "1", 60, 1, 4, 4.5, 0.5, ["veg", "fried"], ["pappadam"]),
   f("pickle", "Pickle", "അച്ചാർ", "1 tbsp", 30, 0, 2, 2.5, 0.5, ["veg"], ["achar"]),
-  f("sadya", "Onam sadya (full)", "സദ്യ", "1 full leaf with payasam", 1200, 25, 190, 38, 18, ["veg", "sweet"], ["onam", "wedding sadya"]),
+  f("sadya", "Kerala sadya (full)", "സദ്യ", "1 full leaf with payasam", 1200, 25, 190, 38, 18, ["veg", "sweet"], ["feast", "wedding sadya"]),
   f("payasam", "Payasam", "പായസം", "1 cup", 330, 6, 52, 11, 1, ["veg", "sweet"], ["palada", "ada pradhaman", "kheer"]),
   f("kappa", "Kappa (tapioca), boiled", "കപ്പ", "1 cup (about 200 g)", 330, 3, 78, 0.6, 4, ["veg"], ["tapioca", "cassava", "kappa puzhukku"]),
 

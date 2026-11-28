@@ -44,10 +44,10 @@ describe("GLP-1 and occasions", () => {
   });
 
   it("adds sugar and GLP-1 advice to feast tips", () => {
-    const t = occasionTips("onam", { lowGi: true, onGlp1: true });
+    const t = occasionTips("feast", { lowGi: true, onGlp1: true });
     expect(t.onTheDay.join(" ")).toMatch(/sugar markers/);
     expect(t.onTheDay.join(" ")).toMatch(/GLP-1/);
-    expect(occasionTips("ramadan").onTheDay.join(" ")).toMatch(/ask your doctor before fasting/);
+    expect(occasionTips("trip").before.join(" ")).toMatch(/water bottle/);
   });
 });
 

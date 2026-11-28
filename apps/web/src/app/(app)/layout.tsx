@@ -2,12 +2,11 @@ import type { Viewport } from "next";
 import Link from "next/link";
 import { Disclaimer } from "@/components/Disclaimer";
 import { BottomTabs, Nav } from "@/components/Nav";
-import { getAI } from "@/lib/ai";
 import { currentUserId } from "@/lib/auth";
 import { strings, type MsgKey } from "@/lib/i18n";
 import { getProfile } from "@/lib/user";
 
-const NAV_KEYS: MsgKey[] = ["nav.today", "nav.plan", "nav.log", "nav.progress", "nav.coach", "nav.cook", "nav.order", "nav.health", "nav.family", "nav.groups", "nav.connect", "nav.profile"];
+const NAV_KEYS: MsgKey[] = ["nav.today", "nav.plan", "nav.log", "nav.progress", "nav.coach", "nav.cook", "nav.calendar", "nav.order", "nav.health", "nav.family", "nav.groups", "nav.connect", "nav.profile"];
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +14,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#188548",
+  themeColor: "#039855",
 };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const ai = getAI().name;
   const userId = await currentUserId();
   const lang = userId ? (await getProfile(userId))?.language : undefined;
   const labels = strings(lang, NAV_KEYS);
@@ -32,11 +30,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </Link>
         <Nav labels={labels} />
       </header>
-      {ai === "mock" && (
-        <div className="mt-3 rounded-xl bg-amber-50 px-4 py-2 text-xs text-amber-800 sm:mt-0 sm:mb-4">
-          Demo mode: AI features return sample data. Set <code>OPENROUTER_API_KEY</code> to use free OpenRouter models.
-        </div>
-      )}
       <main className="flex-1 pt-4 pb-28 sm:pt-0 sm:pb-10">{children}</main>
       <footer className="mb-24 border-t border-stone-200 py-4 sm:mb-0">
         <Disclaimer />

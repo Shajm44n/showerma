@@ -4,6 +4,7 @@ import { AiNotice } from "@/components/AiNotice";
 import { groceryPrompt } from "@/lib/claudePrompt";
 import { db } from "@/lib/db";
 import { isConnected } from "@/lib/delivery/client";
+import { swiggyEnabled } from "@/lib/delivery/config";
 import { requireContext } from "@/lib/page";
 import { GroceryBuyer } from "./GroceryBuyer";
 import { GroceryButton } from "./GroceryButton";
@@ -57,6 +58,7 @@ export default async function GroceryPage({ searchParams }: { searchParams: Prom
             weekBudget={ctx.profile.dailyBudget ? ctx.profile.dailyBudget * 7 : null}
             claudePrompt={groceryPrompt(ctx, toBuy(list, pantryNames))}
             instamartConnected={instamartConnected}
+            instamartEnabled={swiggyEnabled()}
           />
           {list.tips.length > 0 && (
             <section className="card">

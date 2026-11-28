@@ -164,7 +164,10 @@ export function cleanDeliveryResult(raw: z.infer<typeof AiDeliveryResult>): Deli
 }
 
 export function outputText(data: ResponsesResult): string {
-  if (data.error) throw new AIError(`The AI failed: ${data.error.message ?? "unknown error"}`);
+  if (data.error) {
+    console.error(`[ai] OpenRouter error: ${data.error.message ?? "unknown"}`);
+    throw new AIError("The AI couldn't answer just now. Please try again.");
+  }
   const text = (data.output ?? [])
     .filter((o) => o.type === "message")
     .flatMap((o) => o.content ?? [])
@@ -181,7 +184,7 @@ async function structured<S extends z.ZodType>(
   opts: { system: string; parts: InputPart[] | string; models: string[]; pdf?: boolean; maxOutputTokens: number },
 ): Promise<z.infer<S>> {
   const cfg = openRouterConfig();
-  if (!cfg.apiKey) throw new AIError("OPENROUTER_API_KEY is not set.");
+  if (!cfg.apiKey) throw new AIError("Our AI helper is taking a short break. Please try again in a little while.");
   const jsonSchema = strictJsonSchema(schema);
   const input: InputMessage[] = [
     {
@@ -315,7 +318,7 @@ export const openRouterProvider: AIProvider = {
 
   async *companionReply(ctx: UserContext, history: ChatTurn[]) {
     const cfg = openRouterConfig();
-    if (!cfg.apiKey) throw new AIError("OPENROUTER_API_KEY is not set.");
+    if (!cfg.apiKey) throw new AIError("Our AI helper is taking a short break. Please try again in a little while.");
     const res = await fetch(`${cfg.baseUrl}/responses`, {
       method: "POST",
       headers: headers(cfg.apiKey),
@@ -336,7 +339,7 @@ export const openRouterProvider: AIProvider = {
 
   async suggestDelivery(ctx, tools, req): Promise<DeliveryResult> {
     const cfg = openRouterConfig();
-    if (!cfg.apiKey) throw new AIError("OPENROUTER_API_KEY is not set.");
+    if (!cfg.apiKey) throw new AIError("Our AI helper is taking a short break. Please try again in a little while.");
     if (!tools.list.length) throw new AIError("The delivery app did not offer any search tools.");
     const fnTools = tools.list.map((t) => ({ type: "function", name: t.name, description: t.description, parameters: t.parameters }));
     const input: unknown[] = [
@@ -354,7 +357,10 @@ export const openRouterProvider: AIProvider = {
       });
       if (!res.ok) throw await httpError(res);
       const data = (await res.json()) as ResponsesResult;
-      if (data.error) throw new AIError(`The AI failed: ${data.error.message ?? "unknown error"}`);
+      if (data.error) {
+    console.error(`[ai] OpenRouter error: ${data.error.message ?? "unknown"}`);
+    throw new AIError("The AI couldn't answer just now. Please try again.");
+  }
       const calls = (data.output ?? []).filter((o) => o.type === "function_call" && o.name && o.call_id);
       if (!calls.length) break;
       for (const call of calls) {

@@ -20,6 +20,12 @@ export function isDeliveryProvider(id: string): id is DeliveryProviderId {
   return id in DELIVERY_PROVIDERS;
 }
 
+/**
+ * Swiggy connections in the app are shown only once Swiggy has approved this deployment's
+ * login address (set SWIGGY_ENABLED=true then). Until then users order through Claude.
+ */
+export const swiggyEnabled = () => process.env.SWIGGY_ENABLED === "true" || deliveryAuthDisabled();
+
 /** Test-only: connect without OAuth (for a local fake MCP server). */
 export const deliveryAuthDisabled = () => process.env.DELIVERY_MCP_AUTH === "none";
 

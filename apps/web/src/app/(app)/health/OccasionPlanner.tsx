@@ -8,7 +8,7 @@ import { send } from "@/lib/fetcher";
 /** "I have a feast coming up": saves the date so Today shows before / on the day / after tips. */
 export function OccasionPlanner({ today }: { today: string }) {
   const router = useRouter();
-  const [kind, setKind] = useState<OccasionKind>("onam");
+  const [kind, setKind] = useState<OccasionKind>("feast");
   const [date, setDate] = useState(today);
   const [error, setError] = useState<string | null>(null);
   return (

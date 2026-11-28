@@ -52,11 +52,6 @@ export function DeliveryFinder(props: {
         <a href={`/api/delivery/${props.provider}/connect`} className="btn w-full sm:w-auto">
           Connect {props.providerName}
         </a>
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-          Heads-up: Swiggy must approve FitEat&apos;s web address before this button works. Until then Swiggy shows
-          &ldquo;isn&apos;t whitelisted yet&rdquo;. Use <a href="/connect" className="font-medium underline">Claude + Swiggy/Zomato</a> instead. It
-          works today and sends picks back here.
-        </p>
         <p className="text-xs text-stone-500">
           Not ordering in? Your weekly plan shows where to buy each meal and what it costs to cook or eat out.
         </p>

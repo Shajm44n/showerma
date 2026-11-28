@@ -25,9 +25,6 @@ const DIET_LABEL: Record<string, string> = {
   eggetarian: "Vegetarian + eggs",
   vegan: "Vegan",
   pescatarian: "Vegetarian + fish",
-  jain: "Jain",
-  halal: "Halal",
-  kosher: "Kosher",
 };
 const GOAL_LABEL: Record<string, string> = { lose: "Lose weight", maintain: "Stay where I am", gain: "Gain weight" };
 
@@ -141,7 +138,14 @@ export function OnboardingForm({ initial }: { initial: Profile | null }) {
       <section data-step="1" className={`card grid gap-4 sm:grid-cols-2 ${step === 1 ? "" : "hidden"}`}>
         <Field name="country" label="Country" defaultValue={v?.country ?? "India"} required autoComplete="country-name" />
         <Field name="region" label="State / city" defaultValue={v?.region} placeholder="e.g. Kerala, Kochi" />
-        <Select name="dietType" label="What do you eat?" options={DietType.options} labels={DIET_LABEL} defaultValue={v?.dietType ?? "omnivore"} />
+        <Select
+          name="dietType"
+          label="What do you eat?"
+          // Faith-based diets are kept out of this first version; an existing choice is still shown.
+          options={DietType.options.filter((o) => o in DIET_LABEL || o === v?.dietType)}
+          labels={DIET_LABEL}
+          defaultValue={v?.dietType ?? "omnivore"}
+        />
         <Field name="cuisines" label="Favourite food styles" defaultValue={v?.cuisines.join(", ")} placeholder="e.g. Kerala, South Indian" hint="Separate with commas" />
         <Field name="allergies" label="Allergies" defaultValue={v?.allergies.join(", ")} placeholder="e.g. peanut, shellfish" hint="Separate with commas" />
         <Field name="dislikes" label="Foods you dislike" defaultValue={v?.dislikes.join(", ")} placeholder="e.g. bitter gourd" hint="Separate with commas" />

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getAI } from "@/lib/ai";
+import { AIError, getAI } from "@/lib/ai";
 import { jsonError, route } from "@/lib/api";
 import { buildUserContext } from "@/lib/context";
 import { db } from "@/lib/db";
@@ -29,7 +29,7 @@ export const POST = route(async (req: Request) => {
         }
       } catch (err) {
         console.error(err);
-        const msg = "\n\n(Sorry, I couldn't finish that reply. Please try again.)";
+        const msg = err instanceof AIError ? `${reply ? "\n\n" : ""}${err.message}` : "\n\n(Sorry, I couldn't finish that reply. Please try again.)";
         reply += msg;
         controller.enqueue(encoder.encode(msg));
       } finally {

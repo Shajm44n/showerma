@@ -26,7 +26,8 @@
     "INSTAMART_CART_LIMIT",
     "ELEVENLABS_API_KEY",
     "ELEVENLABS_VOICE_ID",
-    "ELEVENLABS_MODEL_ID"
+    "ELEVENLABS_MODEL_ID",
+    "SWIGGY_ENABLED"
   ],
   "tasks": {
     "build": {

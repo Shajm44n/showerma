@@ -1,4 +1,4 @@
-import { DeliverySuggestionSchema, formatMoney, MealSlot, rankDeliverySuggestions } from "@fiteat/core";
+import { allowanceFor, DeliverySuggestionSchema, formatMoney, MealSlot, rankDeliverySuggestions } from "@fiteat/core";
 import Link from "next/link";
 import { z } from "zod";
 import { AiNotice } from "@/components/AiNotice";
@@ -6,7 +6,8 @@ import { AskClaude } from "@/components/AskClaude";
 import { deliveryPrompt } from "@/lib/claudePrompt";
 import { db } from "@/lib/db";
 import { isConnected } from "@/lib/delivery/client";
-import { DELIVERY_PROVIDERS } from "@/lib/delivery/config";
+import { DELIVERY_PROVIDERS, swiggyEnabled } from "@/lib/delivery/config";
+import { nextMealSlot } from "@/lib/context";
 import { requireContext } from "@/lib/page";
 import { DeliveryFinder } from "./DeliveryFinder";
 import { ExternalSuggestions, type ExternalBatch } from "./ExternalSuggestions";
@@ -19,9 +20,10 @@ export default async function DeliveryPage({
   const { userId, ctx } = await requireContext();
   const { error, connected, slot, craving } = await searchParams;
   const swiggyConnected = await isConnected(userId, "swiggy");
-  const cal = ctx.today.progress.find((p) => p.key === "calories");
-  const remainingKcal = Math.max(0, (cal?.target ?? 0) - (cal?.eaten ?? 0));
   const b = ctx.budget;
+  // Plan this order within the current meal's share of the day.
+  const mealSlot = slot ? slotNow(slot) : nextMealSlot(ctx);
+  const share = allowanceFor(ctx.allowances, mealSlot);
 
   // Suggestions sent back by the user's own AI assistant (e.g. Claude with Zomato), last 2 days.
   const rows = await db.externalSuggestion.findMany({
@@ -39,8 +41,8 @@ export default async function DeliveryPage({
       createdAt: r.createdAt.toISOString(),
       notes: r.notes,
       suggestions: rankDeliverySuggestions(parsed.success ? parsed.data : [], {
-        remainingBudget: b.remaining,
-        remainingCalories: remainingKcal,
+        remainingBudget: allowanceFor(ctx.allowances, slotParsed.success ? slotParsed.data : mealSlot).budget,
+        remainingCalories: allowanceFor(ctx.allowances, slotParsed.success ? slotParsed.data : mealSlot).calories,
         allergies: ctx.profile.allergies,
       }),
     };
@@ -57,13 +59,13 @@ export default async function DeliveryPage({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="card">
-          <div className="text-xs uppercase tracking-wide text-stone-500">Calories left</div>
-          <div className="mt-1 text-xl font-semibold">{remainingKcal} kcal</div>
+          <div className="text-xs uppercase tracking-wide text-stone-500">For this {mealSlot}</div>
+          <div className="mt-1 text-xl font-semibold">≤ {share.calories} kcal</div>
         </div>
         <div className="card">
-          <div className="text-xs uppercase tracking-wide text-stone-500">Budget left</div>
+          <div className="text-xs uppercase tracking-wide text-stone-500">Spend up to</div>
           <div className="mt-1 text-xl font-semibold">
-            {b.remaining === null ? "No budget set" : formatMoney(b.remaining, b.currency)}
+            {share.budget === null ? "No budget set" : formatMoney(share.budget, b.currency)}
           </div>
           {b.daily === null && (
             <a href="/onboarding" className="text-sm text-brand-700 underline">
@@ -80,7 +82,7 @@ export default async function DeliveryPage({
 
       <section className="card space-y-3">
         <h2 className="text-lg font-semibold">Find it on Zomato with Claude</h2>
-        <AskClaude prompt={deliveryPrompt(ctx, slotNow(slot), "Zomato", craving)} />
+        <AskClaude prompt={deliveryPrompt(ctx, mealSlot, "Zomato", craving)} />
         <p className="text-xs text-stone-500">
           First time? <Link href="/connect" className="text-brand-700 underline">Set up Claude + Zomato</Link> (2 minutes, free).
         </p>
@@ -95,22 +97,16 @@ export default async function DeliveryPage({
             </Link>
           </div>
           <AiNotice compact />
-          <ExternalSuggestions batches={batches} currency={b.currency} defaultSlot={slotNow(slot)} />
+          <ExternalSuggestions batches={batches} currency={b.currency} defaultSlot={mealSlot} />
         </section>
       )}
 
-      <details className="card">
-        <summary className="cursor-pointer font-semibold">Search Swiggy inside FitEat (needs Swiggy&apos;s approval)</summary>
-        <div className="mt-3">
-      <DeliveryFinder
-        provider="swiggy"
-        providerName={DELIVERY_PROVIDERS.swiggy.name}
-        connected={swiggyConnected}
-        initialSlot={slot}
-        initialCraving={craving}
-      />
-        </div>
-      </details>
+      {swiggyEnabled() && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Search Swiggy in FitEat</h2>
+          <DeliveryFinder provider="swiggy" providerName={DELIVERY_PROVIDERS.swiggy.name} connected={swiggyConnected} initialSlot={mealSlot} initialCraving={craving} />
+        </section>
+      )}
     </div>
   );
 }

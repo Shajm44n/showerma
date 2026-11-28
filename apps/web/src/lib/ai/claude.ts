@@ -169,6 +169,6 @@ export const claudeProvider: AIProvider = {
   },
 
   async suggestDelivery() {
-    throw new AIError("Delivery suggestions use OpenRouter. Set OPENROUTER_API_KEY.");
+    throw new AIError("Delivery suggestions aren't available right now. Try ordering with Claude instead.");
   },
 };

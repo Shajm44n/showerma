@@ -38,13 +38,11 @@ export function activityBonus(burnedToday: number): number {
 // Feasts and occasions
 
 export const OCCASIONS = {
-  onam: { label: "Onam sadya", ml: "ഓണസദ്യ" },
-  vishu: { label: "Vishu", ml: "വിഷു" },
-  christmas: { label: "Christmas", ml: "ക്രിസ്മസ്" },
-  ramadan: { label: "Ramadan / Iftar", ml: "റമദാൻ / ഇഫ്താർ" },
-  eid: { label: "Eid", ml: "പെരുന്നാൾ" },
+  feast: { label: "Sadya / big feast", ml: "സദ്യ" },
   wedding: { label: "Wedding / function", ml: "കല്യാണം" },
   party: { label: "Party / eating out", ml: "പാർട്ടി" },
+  birthday: { label: "Birthday / cake day", ml: "പിറന്നാൾ" },
+  trip: { label: "Trip / travel day", ml: "യാത്ര" },
 } as const;
 export type OccasionKind = keyof typeof OCCASIONS;
 
@@ -63,34 +61,24 @@ export function occasionTips(kind: OccasionKind, opts: { lowGi?: boolean; onGlp1
   const sugar = opts.lowGi ? "Your sugar markers are raised: take a smaller payasam portion, after the meal, not on an empty stomach." : "Enjoy one portion of payasam, after the meal.";
   const glp = opts.onGlp1 ? ["On a GLP-1 medicine, eat slowly and stop at the first sign of fullness; rich food can cause nausea."] : [];
   const tips: Record<OccasionKind, OccasionTips> = {
-    onam: {
+    feast: {
       before: ["Have a light breakfast (idli or puttu with kadala) so you don't arrive starving.", "Keep dinner the day before light."],
       onTheDay: ["Start with the vegetables: thoran, avial, olan, then sambar.", "Take rice once, not twice; go easy on papadam, chips and sharkara upperi.", sugar, ...glp],
-      after: COMMON_AFTER,
-    },
-    vishu: {
-      before: ["Plan a normal breakfast and a light dinner the night before."],
-      onTheDay: ["Fill half the leaf with vegetable dishes.", sugar, "Have fruit from the kani instead of extra sweets.", ...glp],
-      after: COMMON_AFTER,
-    },
-    christmas: {
-      before: ["Have a protein-rich breakfast (eggs, appam with stew)."],
-      onTheDay: ["Choose stew, fish or chicken curry over fried items.", "Take one slice of plum cake, not several; limit wine and other alcohol.", ...glp],
-      after: COMMON_AFTER,
-    },
-    ramadan: {
-      before: ["Suhoor: slow carbs and protein (oats, eggs, chapati with dal) and plenty of water."],
-      onTheDay: ["Break the fast with water and 1 to 2 dates, then a balanced plate.", "Limit fried snacks (samosa, pazhampori) to one or two; choose grilled or curry items.", "If you have diabetes, ask your doctor before fasting and check your sugar.", ...glp],
-      after: ["Keep drinking water between Iftar and Suhoor.", "Spread food over Iftar, dinner and Suhoor rather than one big meal."],
-    },
-    eid: {
-      before: ["Eat a normal breakfast before visiting."],
-      onTheDay: ["Biryani: one plate with salad and raita; skip the second helping.", "Pick one sweet; go easy on fried snacks.", ...glp],
       after: COMMON_AFTER,
     },
     wedding: {
       before: ["Don't skip meals before the function; have a small protein snack."],
       onTheDay: ["Start with vegetables and salad; one helping of biryani or sadya.", "Choose one sweet.", ...glp],
+      after: COMMON_AFTER,
+    },
+    birthday: {
+      before: ["Eat your normal meals; don't save up calories for the cake."],
+      onTheDay: ["One slice of cake, enjoyed slowly; skip the second helping of fried snacks.", "Fill up on the savoury, protein-rich dishes first.", ...glp],
+      after: COMMON_AFTER,
+    },
+    trip: {
+      before: ["Pack fruit, roasted chana or peanuts and a water bottle."],
+      onTheDay: ["At highway hotels pick meals, appam with egg curry or chapati with dal over fried snacks.", "Keep sweet drinks to one; carry water.", ...glp],
       after: COMMON_AFTER,
     },
     party: {

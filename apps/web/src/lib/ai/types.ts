@@ -18,7 +18,7 @@ export interface ChatTurn {
  * schemas and checked by deterministic rules before they reach the user.
  */
 export interface AIProvider {
-  readonly name: "mock" | "claude" | "openrouter";
+  readonly name: "mock" | "claude" | "openrouter" | "unavailable";
   extractLabReport(file: FileInput): Promise<LabReport>;
   /** Estimates a meal from a photo, or from a text description alone when photo is null. */
   estimateMeal(photo: FileInput | null, hint: string | undefined, ctx: UserContext | null): Promise<MealEstimate>;

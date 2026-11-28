@@ -8,8 +8,9 @@ const KEYS: MsgKey[] = ["slot.breakfast", "slot.lunch", "slot.snack", "slot.dinn
 import { MealHistory } from "./MealHistory";
 import { MealLogger } from "./MealLogger";
 
-export default async function MealsPage({ searchParams }: { searchParams: Promise<{ slot?: string; voice?: string; edit?: string }> }) {
-  const { slot, voice, edit } = await searchParams;
+export default async function MealsPage({ searchParams }: { searchParams: Promise<{ slot?: string; voice?: string; edit?: string; date?: string }> }) {
+  const { slot, voice, edit, date } = await searchParams;
+  const initialDay = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
   const { userId, ctx } = await requireContext();
   const meals = await recentMeals(userId, 7);
   const currency = ctx.profile.currency;
@@ -26,6 +27,8 @@ export default async function MealsPage({ searchParams }: { searchParams: Promis
           allowances={ctx.allowances}
           currency={currency}
           voice={voice === "1"}
+          timeZone={userTimeZone(ctx.profile)}
+          initialDay={initialDay}
         />
       </section>
       <section className="card" id="history">

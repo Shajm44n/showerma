@@ -1,6 +1,6 @@
 "use client";
 
-import { MealSlot, type FoodItem, type MealEstimate, type SlotAllowance } from "@fiteat/core";
+import { addDaysTo, dayIn, MealSlot, type FoodItem, type MealEstimate, type SlotAllowance } from "@fiteat/core";
 import { MealEditor } from "@/components/MealEditor";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -28,6 +28,8 @@ export function MealLogger({
   allowances = [],
   currency = "INR",
   voice = false,
+  timeZone = "Asia/Kolkata",
+  initialDay,
 }: {
   initialSlot?: string;
   labels: Record<MsgKey, string>;
@@ -36,6 +38,9 @@ export function MealLogger({
   currency?: string;
   /** Open the voice sheet straight away (from the Today shortcut). */
   voice?: boolean;
+  timeZone?: string;
+  /** Log for this day (YYYY-MM-DD), e.g. from the calendar. */
+  initialDay?: string;
 }) {
   const L = labels;
   const SLOT_LABEL: Record<MealSlot, string> = {
@@ -63,8 +68,10 @@ export function MealLogger({
   const [cost, setCost] = useState("");
   const [saved, setSaved] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState<string | null>(null);
+  const [savedFor, setSavedFor] = useState<string | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(voice);
   const [editorKey, setEditorKey] = useState(0);
+  const [day, setDay] = useState<string | undefined>(initialDay);
 
   function pickPhoto(file: File | undefined) {
     if (!file) return;
@@ -131,6 +138,7 @@ export function MealLogger({
     setPreview(null);
     setSaved(null);
     if (r.slot) setSlot(r.slot);
+    if (r.when === "yesterday") setDay(addDaysTo(dayIn(new Date(), timeZone), -1));
     if (r.cost) setCost(String(r.cost));
     setHint(r.text);
     setStep("details");
@@ -147,7 +155,7 @@ export function MealLogger({
 
       {saved && (
         <p className="rounded-2xl bg-brand-50 p-3 text-sm text-brand-700" role="status">
-          ✓ Logged “{saved}”. You can edit it any time below.
+          ✓ Logged “{saved}”{savedFor && <b> for {savedFor}</b>}. You can edit it any time below.
           {savedNote && <span className="mt-1 block text-xs text-stone-600">{savedNote}</span>}
         </p>
       )}
@@ -249,7 +257,9 @@ export function MealLogger({
             photoFile: photoPath ? null : photo,
             confidence: estimate.confidence,
             notes: estimate.notes,
+            day,
           }}
+          timeZone={timeZone}
           slotLabels={SLOT_LABEL}
           lang={lang}
           allowances={allowances}
@@ -257,7 +267,13 @@ export function MealLogger({
           onSaved={(title, info) => {
             reset();
             setSaved(title);
-            setSavedNote(info?.photoNotStored ? "The photo was used for the estimate but not saved: photo storage isn't set up on this server yet." : null);
+            setSavedFor(
+              info?.day && info.day !== dayIn(new Date(), timeZone)
+                ? new Date(`${info.day}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
+                : null,
+            );
+            setDay(initialDay);
+            setSavedNote(info?.photoNotStored ? "We used your photo to work out the calories. Photos aren't kept yet." : null);
             router.refresh();
           }}
           onCancel={reset}

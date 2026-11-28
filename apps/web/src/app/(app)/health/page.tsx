@@ -16,7 +16,7 @@ export default async function HealthPage() {
   const [activities, reports, occasions] = await Promise.all([
     db.activity.findMany({ where: { userId, date: new Date(`${ctx.todayDate}T00:00:00Z`) }, orderBy: { id: "asc" } }),
     db.labReport.findMany({ where: { userId, confirmed: true }, orderBy: { createdAt: "asc" }, take: 12 }),
-    db.occasion.findMany({ where: { userId, date: { gte: new Date(`${ctx.todayDate}T00:00:00Z`) } }, orderBy: { date: "asc" } }),
+    db.occasion.findMany({ where: { userId, kind: { in: Object.keys(OCCASIONS) }, date: { gte: new Date(`${ctx.todayDate}T00:00:00Z`) } }, orderBy: { date: "asc" } }),
   ]);
   const reportDate = (r: { takenOn: string | null; createdAt: Date }) => r.takenOn?.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? r.createdAt.toISOString().slice(0, 10);
 
@@ -89,7 +89,7 @@ export default async function HealthPage() {
 
       <section className="card space-y-3">
         <h2 className="font-semibold">Feasts coming up</h2>
-        <p className="text-sm text-stone-600">Onam, a wedding, Iftar? Add it and FitEat shows you how to enjoy it and get back on track.</p>
+        <p className="text-sm text-stone-600">A big sadya, a wedding, a party or a trip? Add it and FitEat shows you how to enjoy it and get back on track.</p>
         {occasions.length > 0 && (
           <ul className="divide-y divide-stone-100 text-sm">
             {occasions.map((o) => (

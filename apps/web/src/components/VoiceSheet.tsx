@@ -9,6 +9,7 @@ export interface VoiceResult {
   text: string;
   slot: MealSlot | null;
   cost: number | null;
+  when: "yesterday" | null;
 }
 
 /**
@@ -138,10 +139,11 @@ export function VoiceSheet({
                 placeholder={ml ? "എന്ത് കഴിച്ചു?" : "What did you eat?"}
               />
             </label>
-            {(parsed.slot || parsed.cost) && (
+            {(parsed.slot || parsed.cost || parsed.when) && (
               <div className="flex flex-wrap gap-2 text-sm" data-testid="voice-detected">
                 {parsed.slot && <span className="chip bg-brand-50 px-3 py-1 text-brand-700">🍽 {slotLabels[parsed.slot]}</span>}
                 {parsed.cost && <span className="chip bg-brand-50 px-3 py-1 text-brand-700">₹{parsed.cost}</span>}
+                {parsed.when && <span className="chip bg-indigo-50 px-3 py-1 text-indigo-800">🗓 {ml ? "ഇന്നലെ" : "Yesterday"}</span>}
               </div>
             )}
             <button type="button" className="btn w-full min-h-14 text-base" disabled={!text.trim() || busy || speech.listening} onClick={() => onDone(parsed)}>

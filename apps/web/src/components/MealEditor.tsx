@@ -1,6 +1,10 @@
 "use client";
 
 import {
+  addDaysTo,
+  dayIn,
+  defaultLogDay,
+  eatenAtFor,
   allowanceFor,
   formatMoney,
   MealSlot,
@@ -30,6 +34,8 @@ export interface MealDraft {
   eatenAt?: string;
   confidence?: MealEstimate["confidence"];
   notes?: string;
+  /** Day the meal belongs to (YYYY-MM-DD, user's time zone), for new logs. Defaults sensibly. */
+  day?: string;
 }
 
 const SLOT_EMOJI: Record<MealSlot, string> = { breakfast: "🌅", lunch: "🍛", snack: "🍪", dinner: "🌙" };
@@ -57,6 +63,7 @@ export function MealEditor({
   currency = "INR",
   onSaved,
   onCancel,
+  timeZone = "Asia/Kolkata",
 }: {
   mode: "new" | "edit";
   mealId?: string;
@@ -65,10 +72,17 @@ export function MealEditor({
   lang?: "en" | "ml";
   allowances?: SlotAllowance[];
   currency?: string;
-  onSaved: (title: string, info?: { photoNotStored?: boolean; deleted?: boolean }) => void;
+  onSaved: (title: string, info?: { photoNotStored?: boolean; deleted?: boolean; day?: string }) => void;
   onCancel: () => void;
+  timeZone?: string;
 }) {
-  const [d, setD] = useState<MealDraft>(initial);
+  const now = new Date();
+  const today = dayIn(now, timeZone);
+  const yesterday = addDaysTo(today, -1);
+  const [d, setD] = useState<MealDraft>(() => ({ ...initial, day: initial.day ?? defaultLogDay(initial.slot, new Date(), timeZone) }));
+  // Until the user picks a day, it follows the meal (dinner after midnight → yesterday).
+  const [dayTouched, setDayTouched] = useState(Boolean(initial.day));
+  const autoYesterday = mode === "new" && !dayTouched && d.day === yesterday;
   const [newPhoto, setNewPhoto] = useState<File | null>(initial.photoFile ?? null);
   const [preview, setPreview] = useState<string | null>(initial.photoPreview ?? (initial.photoPath ? `/api/uploads/${initial.photoPath}` : null));
   const [removePhoto, setRemovePhoto] = useState(false);
@@ -127,6 +141,7 @@ export function MealEditor({
           items: d.items,
           photoPath: removePhoto ? undefined : (d.photoPath ?? undefined),
           cost: d.cost ?? undefined,
+          eatenAt: eatenAtFor(d.day ?? today, d.slot, new Date(), timeZone).toISOString(),
         });
         id = meal.id;
       } else {
@@ -151,7 +166,7 @@ export function MealEditor({
         const up = await send<{ stored: boolean }>(`/api/meals/${id}/photo`, form);
         photoNotStored = !up.stored;
       }
-      onSaved(d.title.trim(), { photoNotStored });
+      onSaved(d.title.trim(), { photoNotStored, day: d.day });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -167,7 +182,7 @@ export function MealEditor({
     else setError("Couldn't delete. Try again.");
   }
 
-  const share = allowances.length ? allowanceFor(allowances, d.slot) : null;
+  const share = allowances.length && (mode === "edit" || d.day === today) ? allowanceFor(allowances, d.slot) : null;
   const overShare = share ? totals.calories > share.calories * 1.1 + (mode === "edit" ? share.eatenCalories : 0) : false;
 
   return (
@@ -217,7 +232,7 @@ export function MealEditor({
           <button
             key={s}
             type="button"
-            onClick={() => set({ slot: s })}
+            onClick={() => set({ slot: s, ...(mode === "new" && !dayTouched ? { day: defaultLogDay(s, new Date(), timeZone) } : {}) })}
             aria-pressed={d.slot === s}
             className={`flex min-h-14 flex-col items-center justify-center rounded-2xl text-xs font-medium transition ${
               d.slot === s ? "bg-brand-600 text-white shadow-md" : "bg-stone-100 text-stone-700"
@@ -230,6 +245,42 @@ export function MealEditor({
           </button>
         ))}
       </div>
+
+      {mode === "new" && (
+        <div className="space-y-2" data-testid="log-day">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Day">
+            {[
+              [today, lang === "ml" ? "ഇന്ന്" : "Today"],
+              [yesterday, lang === "ml" ? "ഇന്നലെ" : "Yesterday"],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={d.day === value}
+                onClick={() => (setDayTouched(true), set({ day: value }))}
+                className={`rounded-full px-4 py-2 text-sm font-semibold ${d.day === value ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700"}`}
+              >
+                {label}
+              </button>
+            ))}
+            <input
+              type="date"
+              className="input !min-h-10 !w-auto"
+              value={d.day}
+              max={today}
+              min={addDaysTo(today, -60)}
+              onChange={(e) => e.target.value && (setDayTouched(true), set({ day: e.target.value }))}
+              aria-label="Date"
+            />
+          </div>
+          {autoYesterday && (
+            <p className="rounded-2xl bg-indigo-50 p-3 text-sm text-indigo-900" data-testid="late-night-note">
+              🌙 It&apos;s past midnight, so this goes on <b>yesterday</b>&apos;s {slotLabels[d.slot].toLowerCase()}. Tap Today if you mean
+              today.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
         <label className="block">

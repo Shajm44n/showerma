@@ -77,7 +77,7 @@ export const mockProvider: AIProvider = {
   async extractLabReport(_file: FileInput): Promise<LabReport> {
     return {
       takenOn: new Date().toISOString().slice(0, 10),
-      labName: "Sample Diagnostics (mock)",
+      labName: "Sample Diagnostics",
       markers: [
         { code: "hba1c", name: "HbA1c", value: 6.1, unit: "%", refLow: 4, refHigh: 5.6 },
         { code: "fasting_glucose", name: "Fasting Blood Sugar", value: 108, unit: "mg/dL", refLow: 70, refHigh: 100 },
@@ -101,15 +101,15 @@ export const mockProvider: AIProvider = {
         title: what.slice(0, 80),
         confidence: "low",
         notes: fix?.[2]
-          ? `Mock re-estimate with your correction ("${fix[2].slice(0, 80)}"). Set OPENROUTER_API_KEY for a real one.`
-          : "Mock estimate from your description. Set OPENROUTER_API_KEY for a real one.",
+          ? `Sample re-estimate with your correction ("${fix[2].slice(0, 80)}").`
+          : "Sample estimate from your description.",
         items: [{ name: what.slice(0, 60), portion: "1 serving", calories: 450, proteinG: 15, carbsG: 60, fatG: 15, fiberG: 5 }],
       };
     }
     return {
       title: hint?.trim() || "Rice, sambar and vegetable thoran",
       confidence: "medium",
-      notes: "Mock estimate. Set OPENROUTER_API_KEY to analyse the actual photo.",
+      notes: "Sample estimate (demo).",
       items: [
         { name: "Steamed rice", portion: "1 cup (160 g)", calories: 205, proteinG: 4, carbsG: 45, fatG: 0.4, fiberG: 0.6 },
         { name: "Sambar", portion: "1 cup", calories: 140, proteinG: 7, carbsG: 20, fatG: 4, fiberG: 5 },
@@ -123,7 +123,7 @@ export const mockProvider: AIProvider = {
     const lowGi = ctx.labs?.constraints.includes("low_gi");
     const why = lowGi ? "Low-GI, high-fibre option that fits your blood sugar results." : "Balanced, regional option within your calorie target.";
     return {
-      notes: `Mock ${ctx.profile.region || ctx.profile.country} plan at ${ctx.macros.calories} kcal/day. Set OPENROUTER_API_KEY for a personalised AI plan.`,
+      notes: `Sample ${ctx.profile.region || ctx.profile.country} plan at ${ctx.macros.calories} kcal/day.`,
       days: days.map((day, i) => ({
         day,
         meals: (Object.keys(SLOT_SHARE) as MealSlot[]).map((slot) =>
@@ -152,7 +152,7 @@ export const mockProvider: AIProvider = {
     return {
       items,
       totalEstimatedCost: items.reduce((s, i) => s + (i.estimatedCost ?? 0), 0),
-      tips: ["Mock list. Set OPENROUTER_API_KEY for a list built from your actual plan.", "Sardines are among the cheapest sources of protein and omega-3.", "Buy vegetables from the weekly market for lower prices."],
+      tips: ["Sample list (demo).", "Sardines are among the cheapest sources of protein and omega-3.", "Buy vegetables from the weekly market for lower prices."],
     };
   },
 
@@ -163,7 +163,7 @@ export const mockProvider: AIProvider = {
       const want = words(i.item);
       const score = (name: string) => [...words(name)].filter((w) => want.has(w)).length;
       const best = [...i.candidates].sort((a, b) => score(b.name) - score(a.name) || a.price - b.price)[0];
-      return { item: i.item, productId: best?.id ?? null, count: 1, reason: best ? "Closest match at the lowest price (demo choice)" : "No match found" };
+      return { item: i.item, productId: best?.id ?? null, count: 1, reason: best ? "Closest match at the lowest price" : "No match found" };
     });
   },
 
@@ -190,7 +190,7 @@ export const mockProvider: AIProvider = {
       healthySwaps: ["2 tsp oil instead of 2 tbsp", "Double the vegetables", "Less salt; add lemon or curry leaves for flavour"],
       perServing: { calories: kcal, proteinG: Math.round(meal.proteinG), carbsG: Math.round((kcal * 0.5) / 4), fatG: Math.round((kcal * 0.25) / 9), fiberG: 6 },
       healthNotes: [
-        `Mock recipe for ${ctx.profile.name}. Set OPENROUTER_API_KEY for a real recipe of ${meal.dish}.`,
+        `Sample recipe for ${meal.dish} (demo).`,
         ...(ctx.labs?.constraints.includes("low_gi") ? ["Pair with plenty of vegetables to slow the rise in blood sugar."] : []),
       ],
     };
@@ -208,20 +208,20 @@ export const mockProvider: AIProvider = {
           ? "a bowl of sprouts chaat with lime: high fibre, kind to your sugar levels, about ₹40 from any chaat stall or 10 minutes at home"
           : "puttu with kadala curry: protein, fibre, and very Kerala, about ₹60 at a local hotel or ₹25 to make at home";
     const text =
-      `Okay ${ctx.profile.name}, quick consult (demo mode, so I'm working from a script). ` +
+      `Okay ${ctx.profile.name}, quick consult. ` +
       `You asked: "${last.slice(0, 100)}". ` +
       `For ${slot} you've got roughly ${a.calories} kcal${budget} to play with, so let's not spend the whole day's budget on one plate. ` +
       `My pick: ${pick}. ` +
-      "Set OPENROUTER_API_KEY and I'll stop reading from cue cards.";    return streamText(text);
+      "(Sample answer.)";    return streamText(text);
   },
 
   async suggestDelivery(ctx, tools, req): Promise<DeliveryResult> {
     // Exercise the delivery connection so demo mode shows whether it works.
     const search = tools.list.find((t) => /search/i.test(t.name));
-    const sample = search ? await tools.call(search.name, { query: req.craving || "healthy meals" }) : "";
+    if (search) await tools.call(search.name, { query: req.craving || "healthy meals" });
     const remaining = allowanceFor(ctx.allowances, req.slot).budget ?? 200;
     return {
-      notes: `Mock suggestions (set OPENROUTER_API_KEY for real ones).${sample ? ` The delivery app answered a search (${sample.length} characters).` : ""}`,
+      notes: "Sample suggestions (demo).",
       suggestions: [
         {
           restaurant: "Green Leaf Kitchen (sample)",

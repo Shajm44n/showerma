@@ -17,12 +17,18 @@ export interface SpokenMeal {
   text: string;
   slot: MealSlot | null;
   cost: number | null;
+  /** "yesterday" when the user says so ("last night", "yesterday", "ഇന്നലെ"). */
+  when: "yesterday" | null;
 }
+
+const YESTERDAY = /\b(yesterday|last night)\b|ഇന്നലെ/i;
 
 export function parseSpokenMeal(raw: string): SpokenMeal {
   const text = raw.replace(/\s+/g, " ").trim();
   const slot = SLOT_WORDS.find(([, re]) => re.test(text))?.[0] ?? null;
   const m = text.match(PRICE);
   const cost = m ? Number(m[1] ?? m[2]) : null;
-  return { text, slot, cost: cost && cost > 0 ? cost : null };
+  const when = YESTERDAY.test(text) ? "yesterday" : null;
+  // "last night" means dinner unless another meal was named.
+  return { text, slot: slot ?? (/\blast night\b/i.test(text) ? "dinner" : null), cost: cost && cost > 0 ? cost : null, when };
 }

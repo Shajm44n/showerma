@@ -1,14 +1,14 @@
 import { auth } from "@modelcontextprotocol/sdk/client/auth.js";
 import { NextResponse } from "next/server";
 import { jsonError, route } from "@/lib/api";
-import { DELIVERY_PROVIDERS, deliveryAuthDisabled, isDeliveryProvider, oauthRedirectUrl } from "@/lib/delivery/config";
+import { DELIVERY_PROVIDERS, deliveryAuthDisabled, isDeliveryProvider, oauthRedirectUrl, swiggyEnabled } from "@/lib/delivery/config";
 import { DbOAuthProvider } from "@/lib/delivery/oauth";
 import { getUserId } from "@/lib/user";
 
 /** Starts the OAuth login with the delivery app (e.g. Swiggy phone + OTP). */
 export const GET = route(async (req: Request, { params }: { params: Promise<{ provider: string }> }) => {
   const { provider } = await params;
-  if (!isDeliveryProvider(provider)) return jsonError(404, "Unknown delivery app");
+  if (!isDeliveryProvider(provider) || !swiggyEnabled()) return jsonError(404, "Not available");
   const origin = new URL(req.url).origin;
   const back = DELIVERY_PROVIDERS[provider].returnTo;
   if (deliveryAuthDisabled()) return NextResponse.redirect(new URL(back, origin));

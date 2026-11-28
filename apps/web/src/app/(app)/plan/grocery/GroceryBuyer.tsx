@@ -49,6 +49,7 @@ export function GroceryBuyer({
   weekBudget,
   claudePrompt,
   instamartConnected,
+  instamartEnabled = false,
 }: {
   items: GroceryItem[];
   pantry: string[];
@@ -59,6 +60,7 @@ export function GroceryBuyer({
   weekBudget: number | null;
   claudePrompt: string;
   instamartConnected: boolean;
+  instamartEnabled?: boolean;
 }) {
   const [pantry, setPantry] = useState(new Set(initialPantry));
   const [lang, setLang] = useState(initialLang);
@@ -193,10 +195,10 @@ export function GroceryBuyer({
 
       <section className="card space-y-3">
         <h2 className="text-lg font-semibold">⚡ Quick delivery apps</h2>
-        <InstamartPanel connected={instamartConnected} currency={currency} weekBudget={weekBudget} />
+        {instamartEnabled && <InstamartPanel connected={instamartConnected} currency={currency} weekBudget={weekBudget} />}
         <p className="text-sm text-stone-600">
-          Or let your own Claude find each item on Instamart and send the prices back here, or tap <b>Find online</b> on any item to
-          search Instamart, Blinkit, Zepto or BigBasket.
+          {instamartEnabled ? "Or let" : "Let"} your own Claude find each item on Instamart and send the prices back here, or tap{" "}
+          <b>Find online</b> on any item to search Instamart, Blinkit, Zepto or BigBasket.
         </p>
         <AskClaude prompt={claudePrompt} label="Price my list on Instamart with Claude" />
         <p className="text-xs text-stone-500">
