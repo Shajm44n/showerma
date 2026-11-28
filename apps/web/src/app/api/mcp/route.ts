@@ -1,6 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { bearer, verifyConnectorKey } from "@/lib/connector/keys";
 import { buildFitEatMcpServer } from "@/lib/connector/server";
+import { originOf } from "@/lib/oauth";
 
 /**
  * FitEat's MCP server, for the user's own AI assistant (e.g. a Claude custom connector).
@@ -12,7 +13,13 @@ async function handle(req: Request): Promise<Response> {
   if (!userId) {
     return Response.json(
       { jsonrpc: "2.0", error: { code: -32001, message: "Missing or invalid FitEat connector key" }, id: null },
-      { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="fiteat"' } },
+      {
+        status: 401,
+        headers: {
+          // Points assistants (Claude, ChatGPT) to "Sign in with FitEat".
+          "WWW-Authenticate": `Bearer realm="fiteat", resource_metadata="${originOf(req)}/.well-known/oauth-protected-resource"`,
+        },
+      },
     );
   }
   const server = buildFitEatMcpServer(userId);

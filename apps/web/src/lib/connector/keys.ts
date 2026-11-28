@@ -22,6 +22,7 @@ export async function verifyConnectorKey(key: string | null): Promise<string | n
   if (!key || !key.startsWith(PREFIX) || key.length > 200) return null;
   const row = await db.connectorKey.findUnique({ where: { keyHash: hash(key) } });
   if (!row) return null;
+  if (row.expiresAt && row.expiresAt < new Date()) return null;
   await db.connectorKey.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } });
   return row.userId;
 }

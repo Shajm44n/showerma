@@ -2,6 +2,8 @@ import { DeliverySuggestionSchema, formatMoney, MealSlot, rankDeliverySuggestion
 import Link from "next/link";
 import { z } from "zod";
 import { AiNotice } from "@/components/AiNotice";
+import { AskClaude } from "@/components/AskClaude";
+import { deliveryPrompt } from "@/lib/claudePrompt";
 import { db } from "@/lib/db";
 import { isConnected } from "@/lib/delivery/client";
 import { DELIVERY_PROVIDERS } from "@/lib/delivery/config";
@@ -49,8 +51,7 @@ export default async function DeliveryPage({
       <div>
         <h1 className="text-2xl font-bold">Order food</h1>
         <p className="mt-1 text-sm text-stone-600">
-          FitEat looks through {DELIVERY_PROVIDERS.swiggy.name} restaurants near you for meals that fit your calories, budget and
-          health. It only reads menus; you order in the Swiggy app.
+          Get meals that fit your calories, budget and health from Zomato or Swiggy. You always place the order yourself.
         </p>
       </div>
 
@@ -77,27 +78,30 @@ export default async function DeliveryPage({
         <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-700">Connected to {DELIVERY_PROVIDERS.swiggy.name}.</p>
       )}
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">From your AI assistant</h2>
-          <Link href="/connect" className="text-sm text-brand-700 underline">
-            {batches.length ? "Manage connection" : "Use Claude + Zomato"}
-          </Link>
-        </div>
-        {batches.length ? (
-          <>
-            <AiNotice compact />
-            <ExternalSuggestions batches={batches} currency={b.currency} defaultSlot={slotNow(slot)} />
-          </>
-        ) : (
-          <p className="text-sm text-stone-600">
-            Use Zomato? Connect FitEat to your Claude account. Claude reads your calories, budget and diet from FitEat,
-            searches Zomato, and sends the best picks here.
-          </p>
-        )}
+      <section className="card space-y-3">
+        <h2 className="text-lg font-semibold">Find it on Zomato with Claude</h2>
+        <AskClaude prompt={deliveryPrompt(ctx, slotNow(slot), "Zomato", craving)} />
+        <p className="text-xs text-stone-500">
+          First time? <Link href="/connect" className="text-brand-700 underline">Set up Claude + Zomato</Link> (2 minutes, free).
+        </p>
       </section>
 
-      <h2 className="text-lg font-semibold">Search Swiggy from FitEat</h2>
+      {batches.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">From Claude</h2>
+            <Link href="/connect" className="text-sm text-brand-700 underline">
+              Manage
+            </Link>
+          </div>
+          <AiNotice compact />
+          <ExternalSuggestions batches={batches} currency={b.currency} defaultSlot={slotNow(slot)} />
+        </section>
+      )}
+
+      <details className="card">
+        <summary className="cursor-pointer font-semibold">Search Swiggy inside FitEat (needs Swiggy&apos;s approval)</summary>
+        <div className="mt-3">
       <DeliveryFinder
         provider="swiggy"
         providerName={DELIVERY_PROVIDERS.swiggy.name}
@@ -105,6 +109,8 @@ export default async function DeliveryPage({
         initialSlot={slot}
         initialCraving={craving}
       />
+        </div>
+      </details>
     </div>
   );
 }

@@ -67,21 +67,15 @@ Each delivery search uses about 3 to 6 OpenRouter requests, out of the 50 free r
 
 Zomato is not supported: its MCP terms say it doesn't allow third-party apps right now.
 
-## 7. Optional: Claude + Zomato/Swiggy (works without Swiggy/Zomato approval)
+## 7. Optional: Claude + Zomato (easiest way to order)
 
-Swiggy and Zomato already allow **Claude** to sign in, so this works today:
+Zomato and Swiggy already allow **Claude**. In FitEat, open **Order food → Set up Claude + Zomato** (or the plug icon). It walks you through it:
 
-1. In FitEat, open **Connect AI** (plug icon) and tap **Create connector key**. Copy the key; it's shown once.
-2. In Claude (claude.ai or the app), go to **Settings → Connectors → Add custom connector**.
-   - Name: `FitEat`
-   - URL: `https://<your-vercel-domain>/api/mcp`
-   - Authentication: **No sign in**
-   - Request header: `Authorization` = `Bearer fiteat_…`
-   Claude's free plan allows one custom connector ([Claude help](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)).
-3. Add Zomato and/or Swiggy to Claude. On the free plan, use the Claude Desktop config shown on the Connect AI page; on paid plans, add them as custom connectors.
-4. Ask Claude: *"Using FitEat, check what I have left today, find a healthy dinner on Zomato within my budget, and send the best 3 to FitEat."*
+1. **Add FitEat to Claude.** Copy FitEat's link (`https://<your-vercel-domain>/api/mcp`). In Claude go to **Customize → Connectors → Add → Custom → Web**, paste it, tap **Connect**, log in to FitEat and tap **Allow**. No keys needed. Claude's free plan allows one custom connector ([Claude help](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)).
+2. **Add Zomato.** It's an official connector in Claude's directory ([Zomato connector](https://claude.com/marketplace/connectors/zomato)): tap Connect and sign in with your phone. Swiggy is a custom connector (`https://mcp.swiggy.com/food`), so on the free plan it competes with FitEat for the one custom slot.
+3. **Ask.** On FitEat's Order page, tap **✨ Ask Claude to find it on Zomato**. It opens Claude with your calories, budget and diet already written. Picks appear in FitEat under **Order food → From Claude**.
 
-`/api/mcp` does not use the login session; it requires the connector key instead. Revoke a key on the Connect AI page at any time.
+FitEat acts as its own OAuth server for this (`/.well-known/oauth-*`, `/oauth/authorize`, `/api/oauth/*`): PKCE S256, automatic client registration, and Client ID Metadata Documents. Access tokens last 30 days and refresh automatically. Disconnect any time on the Connect AI page. An "Advanced" option there still creates a manual key for assistants without sign-in.
 
 ## Good to know
 

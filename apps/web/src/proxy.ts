@@ -23,5 +23,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except auth APIs, the MCP endpoint (it uses connector keys), Next.js assets and the favicon.
-  matcher: ["/((?!api/auth|api/mcp|_next/static|_next/image|favicon.ico).*)"],
+  // OAuth discovery/registration/token endpoints are public; /oauth/authorize needs a login.
+  matcher: ["/((?!api/auth|api/mcp|api/oauth/register|api/oauth/token|\\.well-known|_next/static|_next/image|favicon.ico).*)"],
 };

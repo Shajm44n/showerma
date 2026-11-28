@@ -133,6 +133,33 @@ model ConnectorKey {
   label      String
   createdAt  DateTime  @default(now())
   lastUsedAt DateTime?
+  /// Set for OAuth access tokens ("Sign in with FitEat"); null for manual keys (no expiry).
+  expiresAt   DateTime?
+  /// SHA-256 of the OAuth refresh token paired with this access token.
+  refreshHash String?   @unique
+  clientId    String?
+}
+
+/// OAuth client (an AI assistant such as Claude or ChatGPT) that can ask to connect to FitEat.
+/// `id` is the client_id: random for dynamically registered clients, or an https URL for
+/// clients using a Client ID Metadata Document.
+model OAuthClient {
+  id           String   @id
+  name         String
+  redirectUris Json
+  createdAt    DateTime @default(now())
+}
+
+/// Short-lived OAuth authorization code (PKCE S256).
+model OAuthCode {
+  id            String   @id @default(cuid())
+  codeHash      String   @unique
+  clientId      String
+  userId        String
+  redirectUri   String
+  codeChallenge String
+  expiresAt     DateTime
+  usedAt        DateTime?
 }
 
 /// Food suggestions sent back to FitEat by the user's AI assistant (e.g. found on Zomato).

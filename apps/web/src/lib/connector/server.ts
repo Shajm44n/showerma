@@ -147,7 +147,7 @@ export function buildFitEatMcpServer(userId: string) {
       });
       return text({
         saved: clean.length,
-        shownIn: "FitEat app → Order tab → From your AI assistant",
+        shownIn: "FitEat app → Order food → From Claude",
         checks: ranked.map((r) => ({
           restaurant: r.restaurant,
           price: formatMoney(r.totalPrice, ctx.profile.currency),
