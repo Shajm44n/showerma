@@ -1,0 +1,102 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+interface Msg {
+  role: "user" | "assistant";
+  content: string;
+}
+
+const STARTERS = ["What should I eat for dinner tonight?", "Give me a high-protein snack idea", "How am I doing this week?"];
+
+export function Chat({ name, initial, prefill }: { name: string; initial: Msg[]; prefill?: string }) {
+  const [messages, setMessages] = useState<Msg[]>(initial);
+  const [input, setInput] = useState(prefill ?? "");
+  const [busy, setBusy] = useState(false);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  async function sendMessage(text: string) {
+    const message = text.trim();
+    if (!message || busy) return;
+    setInput("");
+    setBusy(true);
+    setMessages((m) => [...m, { role: "user", content: message }, { role: "assistant", content: "" }]);
+    const append = (chunk: string) =>
+      setMessages((m) => {
+        const copy = [...m];
+        const last = copy[copy.length - 1]!;
+        copy[copy.length - 1] = { ...last, content: last.content + chunk };
+        return copy;
+      });
+    try {
+      const res = await fetch("/api/companion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+      });
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => ({}));
+        append((data as { error?: string }).error ?? "Sorry, something went wrong.");
+        return;
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        append(decoder.decode(value, { stream: true }));
+      }
+    } catch {
+      append("Sorry, I couldn't reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="card flex h-[65vh] flex-col">
+      <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+        {messages.length === 0 && (
+          <div className="text-sm text-stone-600">
+            <p>Hi {name}! I&apos;m here every day to help you eat well. Try:</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {STARTERS.map((s) => (
+                <button key={s} className="btn-secondary" onClick={() => sendMessage(s)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {messages.map((m, i) => (
+          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div
+              className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${
+                m.role === "user" ? "bg-brand-600 text-white" : "bg-stone-100 text-stone-900"
+              }`}
+            >
+              {m.content || "…"}
+            </div>
+          </div>
+        ))}
+        <div ref={bottom} />
+      </div>
+      <form
+        className="mt-3 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void sendMessage(input);
+        }}
+      >
+        <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Message your companion" maxLength={2000} />
+        <button className="btn" disabled={busy || !input.trim()}>
+          Send
+        </button>
+      </form>
+    </div>
+  );
+}

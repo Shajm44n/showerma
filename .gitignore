@@ -1,0 +1,16 @@
+node_modules/
+.next/
+dist/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets & local data (health data must never be committed)
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+uploads/
+apps/web/src/generated/

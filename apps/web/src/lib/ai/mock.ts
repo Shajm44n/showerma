@@ -1,0 +1,122 @@
+import type { LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
+import type { UserContext } from "../context";
+import type { AIProvider, ChatTurn, FileInput } from "./types";
+
+/**
+ * Offline provider with realistic canned data. Used when ANTHROPIC_API_KEY is not set,
+ * and in tests/CI. It ignores the file contents.
+ */
+
+const SLOT_SHARE: Record<MealSlot, number> = { breakfast: 0.25, lunch: 0.35, snack: 0.1, dinner: 0.3 };
+
+const VEG_DISHES: Record<MealSlot, [string, string][]> = {
+  breakfast: [
+    ["Vegetable oats upma", "1 bowl"],
+    ["Ragi dosa with sambar", "2 dosa + 1 cup sambar"],
+    ["Moong dal chilla with mint chutney", "2 chilla"],
+    ["Idli with sambar", "3 idli + 1 cup sambar"],
+  ],
+  lunch: [
+    ["Brown rice, dal, mixed vegetable thoran, curd", "1 cup rice + 1 cup dal + 1 cup veg"],
+    ["Millet roti, rajma, cucumber salad", "2 roti + 1 cup rajma"],
+    ["Quinoa pulao with raita", "1.5 cups + 1/2 cup raita"],
+  ],
+  snack: [
+    ["Roasted chana and a guava", "30 g + 1 fruit"],
+    ["Buttermilk and a handful of peanuts", "1 glass + 20 g"],
+    ["Sprouts chaat", "1 cup"],
+  ],
+  dinner: [
+    ["Chapati with palak paneer", "2 chapati + 1 cup"],
+    ["Vegetable khichdi with curd", "1.5 cups + 1/2 cup"],
+    ["Avial with red rice", "1 cup + 3/4 cup rice"],
+  ],
+};
+
+function plannedMeal(slot: MealSlot, dayIndex: number, kcal: number, why: string): PlannedMeal {
+  const options = VEG_DISHES[slot];
+  const [dish, portion] = options[dayIndex % options.length]!;
+  const calories = Math.round(kcal);
+  return {
+    slot,
+    dish,
+    portion,
+    calories,
+    proteinG: Math.round((calories * 0.22) / 4),
+    carbsG: Math.round((calories * 0.5) / 4),
+    fatG: Math.round((calories * 0.28) / 9),
+    fiberG: Math.round(calories / 100),
+    why,
+  };
+}
+
+async function* streamText(text: string) {
+  for (const word of text.split(/(\s+)/)) {
+    yield word;
+    await new Promise((r) => setTimeout(r, 15));
+  }
+}
+
+export const mockProvider: AIProvider = {
+  name: "mock",
+
+  async extractLabReport(_file: FileInput): Promise<LabReport> {
+    return {
+      takenOn: new Date().toISOString().slice(0, 10),
+      labName: "Sample Diagnostics (mock)",
+      markers: [
+        { code: "hba1c", name: "HbA1c", value: 6.1, unit: "%", refLow: 4, refHigh: 5.6 },
+        { code: "fasting_glucose", name: "Fasting Blood Sugar", value: 108, unit: "mg/dL", refLow: 70, refHigh: 100 },
+        { code: "ldl", name: "LDL Cholesterol", value: 142, unit: "mg/dL", refLow: null, refHigh: 100 },
+        { code: "hdl", name: "HDL Cholesterol", value: 44, unit: "mg/dL", refLow: 50, refHigh: null },
+        { code: "triglycerides", name: "Triglycerides", value: 168, unit: "mg/dL", refLow: null, refHigh: 150 },
+        { code: "vitamin_d", name: "Vitamin D (25-OH)", value: 18, unit: "ng/mL", refLow: 30, refHigh: 100 },
+        { code: "vitamin_b12", name: "Vitamin B12", value: 310, unit: "pg/mL", refLow: 200, refHigh: 900 },
+        { code: "hemoglobin", name: "Haemoglobin", value: 12.4, unit: "g/dL", refLow: 12, refHigh: 15.5 },
+        { code: "tsh", name: "TSH", value: 2.1, unit: "mIU/L", refLow: 0.4, refHigh: 4.5 },
+      ],
+    };
+  },
+
+  async estimateMeal(_photo, hint): Promise<MealEstimate> {
+    return {
+      title: hint?.trim() || "Rice, sambar and vegetable thoran",
+      confidence: "medium",
+      notes: "Mock estimate. Set ANTHROPIC_API_KEY to analyse the actual photo.",
+      items: [
+        { name: "Steamed rice", portion: "1 cup (160 g)", calories: 205, proteinG: 4, carbsG: 45, fatG: 0.4, fiberG: 0.6 },
+        { name: "Sambar", portion: "1 cup", calories: 140, proteinG: 7, carbsG: 20, fatG: 4, fiberG: 5 },
+        { name: "Cabbage thoran", portion: "1/2 cup", calories: 90, proteinG: 2, carbsG: 8, fatG: 6, fiberG: 3 },
+      ],
+    };
+  },
+
+  async generatePlan(ctx: UserContext): Promise<MealPlan> {
+    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const lowGi = ctx.labs?.constraints.includes("low_gi");
+    const why = lowGi ? "Low-GI, high-fibre option that fits your blood sugar results." : "Balanced, regional option within your calorie target.";
+    return {
+      notes: `Mock ${ctx.profile.region || ctx.profile.country} plan at ${ctx.macros.calories} kcal/day. Set ANTHROPIC_API_KEY for a personalised AI plan.`,
+      days: days.map((day, i) => ({
+        day,
+        meals: (Object.keys(SLOT_SHARE) as MealSlot[]).map((slot) =>
+          plannedMeal(slot, i, ctx.macros.calories * SLOT_SHARE[slot], why),
+        ),
+      })),
+    };
+  },
+
+  companionReply(ctx: UserContext, history: ChatTurn[]) {
+    const last = history.at(-1)?.content ?? "";
+    const eaten = ctx.today.progress.find((p) => p.key === "calories");
+    const remaining = Math.max(0, (eaten?.target ?? 0) - (eaten?.eaten ?? 0));
+    const text =
+      `Hi ${ctx.profile.name}! (mock companion) You asked: "${last.slice(0, 120)}". ` +
+      `You have about ${remaining} kcal left today out of ${ctx.macros.calories}. ` +
+      (ctx.labs?.constraints.includes("low_gi")
+        ? "Since your sugar markers are a bit high, a fibre-rich snack like sprouts chaat is a good pick. "
+        : "A protein-rich snack like roasted chana keeps you full. ") +
+      "Set ANTHROPIC_API_KEY to chat with the real companion.";
+    return streamText(text);
+  },
+};

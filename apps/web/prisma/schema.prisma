@@ -1,0 +1,93 @@
+// FitEat data model. SQLite for local development; switch provider + DATABASE_URL for Postgres.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  /// Validated by ProfileSchema in @fiteat/core. Null until onboarding is done.
+  profile   Json?
+
+  weights   WeightEntry[]
+  labs      LabReport[]
+  meals     Meal[]
+  plans     MealPlan[]
+  messages  ChatMessage[]
+}
+
+model WeightEntry {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date     DateTime
+  weightKg Float
+
+  @@index([userId, date])
+}
+
+model LabReport {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  takenOn   String?
+  labName   String?
+  /// LabMarker[] from @fiteat/core
+  markers   Json
+  /// Extracted values are only used after the user confirms them.
+  confirmed Boolean  @default(false)
+  filePath  String?
+
+  @@index([userId, createdAt])
+}
+
+model Meal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eatenAt   DateTime @default(now())
+  slot      String
+  title     String
+  /// FoodItem[] from @fiteat/core
+  items     Json
+  calories  Float
+  proteinG  Float
+  carbsG    Float
+  fatG      Float
+  fiberG    Float    @default(0)
+  photoPath String?
+
+  @@index([userId, eatenAt])
+}
+
+model MealPlan {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  targetCalories Int
+  /// MealPlan from @fiteat/core
+  plan           Json
+  /// PlanIssue[] from validatePlan()
+  issues         Json
+
+  @@index([userId, createdAt])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  role      String
+  content   String
+
+  @@index([userId, createdAt])
+}
