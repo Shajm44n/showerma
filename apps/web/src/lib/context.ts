@@ -1,5 +1,8 @@
 import {
   bmi,
+  budgetStatus,
+  formatMoney,
+  type BudgetStatus,
   bmiCategory,
   calorieTarget,
   CONSTRAINT_GUIDANCE,
@@ -33,6 +36,7 @@ export interface UserContext {
     progress: ReturnType<typeof dailyProgress>;
   };
   weights: { date: string; weightKg: number }[];
+  budget: BudgetStatus;
 }
 
 function startOfToday() {
@@ -78,6 +82,7 @@ export async function buildUserContext(userId: string): Promise<UserContext | nu
       progress: dailyProgress(sumNutrients(meals), macros),
     },
     weights: weights.map((w) => ({ date: w.date.toISOString().slice(0, 10), weightKg: w.weightKg })).reverse(),
+    budget: budgetStatus(p.dailyBudget, meals.reduce((sum, m) => sum + (m.cost ?? 0), 0), p.currency),
   };
 }
 
@@ -92,6 +97,12 @@ export function contextToPrompt(ctx: UserContext): string {
     `Daily target (computed, do not change): ${ctx.macros.calories} kcal, protein ${ctx.macros.proteinG} g, carbs ${ctx.macros.carbsG} g, fat ${ctx.macros.fatG} g, fibre ${ctx.macros.fiberG} g. Planned change ${ctx.target.weeklyChangeKg} kg/week.`,
   ];
   if (ctx.target.notes.length) lines.push(`Target notes: ${ctx.target.notes.join(" ")}`);
+  const b = ctx.budget;
+  lines.push(
+    b.daily === null
+      ? `Food budget: not set (currency ${b.currency}).`
+      : `Daily food budget: ${formatMoney(b.daily, b.currency)}; spent today ${formatMoney(b.spentToday, b.currency)}; remaining ${formatMoney(b.remaining ?? 0, b.currency)}.`,
+  );
   if (ctx.labs) {
     const abnormal = ctx.labs.flags.filter((f) => f.status !== "normal");
     lines.push(

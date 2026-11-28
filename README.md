@@ -14,6 +14,8 @@
 | **Lab rules → diet constraints** | Deterministic rules turn markers into constraints (e.g. prediabetic HbA1c → low-GI, less refined carbs; high LDL → less saturated fat; raised creatinine → moderate protein + "see your doctor"). |
 | **Weekly plan** | 7 days × breakfast/lunch/snack/dinner made of regional, locally available dishes. The plan follows the calorie and macro targets and the lab constraints, and is then checked automatically for calorie drift and allergens. |
 | **Meal photo log** | Snap a meal. You get an editable estimate of items, portions, kcal and macros, then log it. Today's intake is tracked against the targets. |
+| **Daily budget** | Set a daily food budget. Plans show an estimated home-cooking cost per meal, logged meals can record what you paid, and the dashboard shows what's left. |
+| **Delivery picks (Swiggy)** | Connect your Swiggy account (phone + OTP). FitEat searches Swiggy restaurants and menus through Swiggy's official [MCP server](https://github.com/Swiggy/swiggy-mcp-server-manifest) and suggests meals that fit your remaining budget, calories, diet, allergies and blood-report constraints. It's **read-only**: cart, order and payment tools are never exposed to the AI, and you order in the Swiggy app. |
 | **Companion** | A streaming chat that knows your profile, labs, plan and what you ate today. It suggests swaps, offers encouragement and checks in on you. |
 | Workouts, Recipes | Placeholders for the next iterations. |
 

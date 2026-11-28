@@ -1,3 +1,4 @@
+import { formatMoney } from "@fiteat/core";
 import Link from "next/link";
 import { LabFlags } from "@/components/LabFlags";
 import { ProgressBar } from "@/components/ProgressBar";
@@ -66,9 +67,20 @@ export default async function DashboardPage() {
             ) : (
               <p className="text-sm text-stone-500">No meals logged yet.</p>
             )}
-            <Link href="/meals" className="btn mt-3">
-              Log a meal photo
-            </Link>
+            {ctx.budget.daily !== null && (
+              <p className="mt-3 text-sm text-stone-600">
+                Budget: {formatMoney(ctx.budget.remaining ?? 0, ctx.budget.currency)} left of{" "}
+                {formatMoney(ctx.budget.daily, ctx.budget.currency)}
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/meals" className="btn">
+                Log a meal photo
+              </Link>
+              <Link href="/delivery" className="btn-secondary">
+                Delivery picks
+              </Link>
+            </div>
           </div>
         </section>
 

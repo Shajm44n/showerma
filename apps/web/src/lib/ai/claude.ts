@@ -124,4 +124,8 @@ export const claudeProvider: AIProvider = {
     }
     checkStop(await stream.finalMessage());
   },
+
+  async suggestDelivery() {
+    throw new AIError("Delivery suggestions use OpenRouter. Set OPENROUTER_API_KEY.");
+  },
 };

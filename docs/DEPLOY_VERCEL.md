@@ -51,6 +51,22 @@ Open **Deployments**, then **⋯** → **Redeploy** on the latest one. Open the 
 4. Meals: upload a meal photo, check the estimate, and log it.
 5. Companion: ask "what should I eat for dinner?"
 
+## 6. Optional: delivery picks from Swiggy
+
+On the **Delivery** page, FitEat searches Swiggy restaurants and menus through Swiggy's official MCP server and suggests meals that fit your remaining budget and calories. It only reads data and never orders.
+
+Swiggy only lets approved apps log in. Its whitelist includes `http://localhost/callback`, which works when you run FitEat on your own computer. Your Vercel address does not work until Swiggy approves it:
+
+1. Apply for builder access at https://mcp.swiggy.com/builders/access/.
+2. Ask Swiggy to whitelist `https://<your-vercel-domain>/callback` as an OAuth redirect URI.
+3. Once approved, open **Delivery → Connect Swiggy Food** and sign in with your phone number and OTP.
+
+Until then, the Connect button returns to the page with an error that Swiggy did not accept the app's address.
+
+Each delivery search uses about 3 to 6 OpenRouter requests, out of the 50 free requests per day.
+
+Zomato is not supported: its MCP terms say it doesn't allow third-party apps right now.
+
 ## Good to know
 
 - **Not real login.** Everyone with the passcode shares one demo account. Use test data only.

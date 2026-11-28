@@ -1,4 +1,5 @@
-import type { LabReport, MealEstimate, MealPlan } from "@fiteat/core";
+import type { DeliveryResult, LabReport, MealEstimate, MealPlan } from "@fiteat/core";
+import type { DeliveryTools } from "../delivery/client";
 import type { UserContext } from "../context";
 
 export interface FileInput {
@@ -22,6 +23,13 @@ export interface AIProvider {
   generatePlan(ctx: UserContext, request?: string): Promise<MealPlan>;
   /** Streams the companion's reply as text chunks. */
   companionReply(ctx: UserContext, history: ChatTurn[]): AsyncIterable<string>;
+  /** Uses read-only delivery-app tools (search, menus) to find meals that fit the user's day. */
+  suggestDelivery(ctx: UserContext, tools: DeliveryTools, request: DeliveryRequest): Promise<DeliveryResult>;
+}
+
+export interface DeliveryRequest {
+  slot: "breakfast" | "lunch" | "snack" | "dinner";
+  craving?: string;
 }
 
 export class AIError extends Error {}

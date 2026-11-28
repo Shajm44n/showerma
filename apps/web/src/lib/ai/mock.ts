@@ -1,4 +1,4 @@
-import type { LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
+import type { DeliveryResult, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
 import type { UserContext } from "../context";
 import type { AIProvider, ChatTurn, FileInput } from "./types";
 
@@ -47,6 +47,7 @@ function plannedMeal(slot: MealSlot, dayIndex: number, kcal: number, why: string
     fatG: Math.round((calories * 0.28) / 9),
     fiberG: Math.round(calories / 100),
     why,
+    estimatedCost: Math.round(calories * 0.12),
   };
 }
 
@@ -118,5 +119,46 @@ export const mockProvider: AIProvider = {
         : "A protein-rich snack like roasted chana keeps you full. ") +
       "Set OPENROUTER_API_KEY to chat with the real companion.";
     return streamText(text);
+  },
+
+  async suggestDelivery(ctx, tools, req): Promise<DeliveryResult> {
+    // Exercise the delivery connection so demo mode shows whether it works.
+    const search = tools.list.find((t) => /search/i.test(t.name));
+    const sample = search ? await tools.call(search.name, { query: req.craving || "healthy meals" }) : "";
+    const remaining = ctx.budget.remaining ?? 300;
+    return {
+      notes: `Mock suggestions (set OPENROUTER_API_KEY for real ones).${sample ? ` The delivery app answered a search (${sample.length} characters).` : ""}`,
+      suggestions: [
+        {
+          restaurant: "Green Leaf Kitchen (sample)",
+          dishes: [
+            { name: "Grilled paneer tikka bowl", quantity: 1, price: Math.round(remaining * 0.55) },
+            { name: "Cucumber raita", quantity: 1, price: 40 },
+          ],
+          totalPrice: Math.round(remaining * 0.55) + 40 + 25,
+          estimatedCalories: 520,
+          estimatedProteinG: 32,
+          estimatedCarbsG: 38,
+          estimatedFatG: 24,
+          deliveryTimeMin: 30,
+          rating: 4.3,
+          why: "High protein, grilled not fried, and within your budget.",
+          cautions: "Ask for less oil.",
+        },
+        {
+          restaurant: "Malabar Meals (sample)",
+          dishes: [{ name: "Kerala fish curry meals (red rice)", quantity: 1, price: Math.round(remaining * 0.7) }],
+          totalPrice: Math.round(remaining * 0.7) + 25,
+          estimatedCalories: 680,
+          estimatedProteinG: 30,
+          estimatedCarbsG: 85,
+          estimatedFatG: 20,
+          deliveryTimeMin: 40,
+          rating: 4.1,
+          why: "Regional, red rice is lower GI, fish gives omega-3.",
+          cautions: "Skip the papadam and pickle.",
+        },
+      ],
+    };
   },
 };

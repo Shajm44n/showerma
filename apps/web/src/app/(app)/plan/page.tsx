@@ -1,4 +1,4 @@
-import { MealPlanSchema, sumNutrients, type PlanIssue } from "@fiteat/core";
+import { formatMoney, MealPlanSchema, sumNutrients, type PlanIssue } from "@fiteat/core";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireContext } from "@/lib/page";
@@ -18,6 +18,7 @@ export default async function PlanPage() {
           {ctx.macros.calories} kcal/day · protein {ctx.macros.proteinG} g · {ctx.profile.dietType} ·{" "}
           {[ctx.profile.region, ctx.profile.country].filter(Boolean).join(", ")}
           {ctx.labs?.constraints.length ? " · adapted to your blood report" : ""}
+          {ctx.profile.dailyBudget ? ` · budget ${formatMoney(ctx.profile.dailyBudget, ctx.profile.currency)}/day` : ""}
         </p>
       </div>
       <GeneratePlan hasPlan={plan.success} />
@@ -41,7 +42,11 @@ export default async function PlanPage() {
               <section key={d.day} className="card">
                 <div className="mb-2 flex justify-between">
                   <h2 className="font-semibold">{d.day}</h2>
-                  <span className="text-sm text-stone-500">{Math.round(sumNutrients(d.meals).calories)} kcal</span>
+                  <span className="text-sm text-stone-500">
+                    {Math.round(sumNutrients(d.meals).calories)} kcal
+                    {d.meals.some((m) => m.estimatedCost !== undefined) &&
+                      ` · ~${formatMoney(d.meals.reduce((s, m) => s + (m.estimatedCost ?? 0), 0), ctx.profile.currency)}`}
+                  </span>
                 </div>
                 <ul className="space-y-3 text-sm">
                   {d.meals.map((m, i) => (
@@ -51,6 +56,7 @@ export default async function PlanPage() {
                       </div>
                       <div className="text-stone-600">
                         {m.portion} · {Math.round(m.calories)} kcal · P {Math.round(m.proteinG)} g · C {Math.round(m.carbsG)} g · F {Math.round(m.fatG)} g
+                        {m.estimatedCost !== undefined && ` · ~${formatMoney(m.estimatedCost, ctx.profile.currency)}`}
                       </div>
                       <div className="text-xs text-stone-500">{m.why}</div>
                       <Link

@@ -16,6 +16,7 @@ export const POST = route(async (req: Request) => {
       items: input.items,
       eatenAt: input.eatenAt ? new Date(input.eatenAt) : new Date(),
       photoPath: input.photoPath ?? null,
+      cost: input.cost ?? null,
       ...totals,
     },
   });

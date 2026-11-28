@@ -20,6 +20,7 @@ model User {
   meals     Meal[]
   plans     MealPlan[]
   messages  ChatMessage[]
+  delivery  DeliveryConnection[]
 }
 
 model WeightEntry {
@@ -63,6 +64,8 @@ model Meal {
   fatG      Float
   fiberG    Float    @default(0)
   photoPath String?
+  /// What the user paid (e.g. a delivery order), in their currency.
+  cost      Float?
 
   @@index([userId, eatenAt])
 }
@@ -90,4 +93,21 @@ model ChatMessage {
   content   String
 
   @@index([userId, createdAt])
+}
+
+/// OAuth state for a food delivery MCP server (e.g. Swiggy Food), per user.
+model DeliveryConnection {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider     String
+  /// OAuth client registration (dynamic client registration result)
+  clientInfo   Json?
+  /// OAuth tokens. Sensitive: grants access to the user's delivery account.
+  tokens       Json?
+  codeVerifier String?
+  state        String?
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, provider])
 }

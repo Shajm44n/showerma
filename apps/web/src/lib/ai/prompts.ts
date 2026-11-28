@@ -45,7 +45,14 @@ export const AiMealPlan = z.object({
   days: z.array(
     z.object({
       day: z.string(),
-      meals: z.array(AiItem.omit({ name: true }).extend({ slot: MealSlot, dish: z.string(), why: z.string() })),
+      meals: z.array(
+        AiItem.omit({ name: true }).extend({
+          slot: MealSlot,
+          dish: z.string(),
+          why: z.string(),
+          estimatedCost: z.number().describe("Estimated cost to cook this portion at home, in the user's currency"),
+        }),
+      ),
     }),
   ),
   notes: z.string(),
@@ -75,7 +82,8 @@ You create practical 7-day meal plans (Monday to Sunday) with breakfast, lunch, 
 - Use dishes people in the user's region actually cook and eat, made from ingredients that are locally available and in season, at everyday prices.
 - Each day's total must be within 10% of the daily calorie target, and close to the macro targets.
 - Follow every dietary constraint from the blood report.
-- Give realistic home portions, and in "why" say in one short sentence how the dish fits this user.`;
+- Give realistic home portions, and in "why" say in one short sentence how the dish fits this user.
+- Estimate each meal's home-cooking cost in the user's currency at local market prices. If a daily food budget is set, keep each day's total within it.`;
 export const planUser = (ctx: UserContext, request?: string) =>
   `User profile:\n${contextToPrompt(ctx)}\n\n${request ? `Extra request: ${request}` : "Create this week's plan."}`;
 
@@ -85,3 +93,39 @@ Keep replies short (2-5 sentences) unless asked for more. Suggest specific regio
 
 What you know about the user (from the app, current as of now):
 ${contextToPrompt(ctx)}`;
+
+export const AiDeliveryResult = z.object({
+  suggestions: z.array(
+    z.object({
+      restaurant: z.string(),
+      dishes: z.array(z.object({ name: z.string(), quantity: z.number(), price: z.number() })),
+      totalPrice: z.number().describe("Total in the user's currency, including delivery fees and taxes if known"),
+      estimatedCalories: z.number(),
+      estimatedProteinG: z.number(),
+      estimatedCarbsG: z.number(),
+      estimatedFatG: z.number(),
+      deliveryTimeMin: z.number().nullable(),
+      rating: z.number().nullable(),
+      why: z.string().describe("One sentence: how it fits the user's calories, budget and health"),
+      cautions: z.string().describe("Anything to ask the restaurant (oil, sugar, spice) or empty"),
+    }),
+  ),
+  notes: z.string(),
+});
+
+export const deliverySystem = (ctx: UserContext) => `${SAFETY}
+You help the user pick a healthy food delivery meal that fits their remaining calories, macros, diet, allergies, blood-report constraints and remaining daily food budget.
+You have read-only tools for a food delivery app: search restaurants and dishes, and read menus with prices. You cannot add to cart or order; the user orders in the app themselves.
+- Search for dishes that suit the user (regional favourites first), then check menus for real prices.
+- Only suggest dishes you actually saw in tool results, with their real prices. Never invent restaurants, dishes or prices.
+- Prefer grilled/steamed/tandoori over fried, whole grains, dals, vegetables and lean protein; avoid sugary drinks and desserts.
+- Keep the total within the remaining budget and calories. Estimate nutrition from the dish and portion.
+- Be efficient: a few searches and menu reads are enough.
+
+User (from the app, current as of now):
+${contextToPrompt(ctx)}`;
+
+export const deliveryUser = (slot: string, craving?: string) =>
+  `Find up to 3 good ${slot} options to order now${craving ? `. I'm in the mood for: ${craving}` : ""}.`;
+
+export const DELIVERY_FINAL = `Using only the restaurants, dishes and prices found above, give your final answer: up to 3 suggestions, best first. If nothing suitable was found, return no suggestions and explain in "notes".`;

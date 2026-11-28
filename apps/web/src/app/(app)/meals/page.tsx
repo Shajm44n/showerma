@@ -31,7 +31,9 @@ export default async function MealsPage() {
                   </div>
                 </div>
                 <div className="text-right text-stone-600">
-                  <div>{Math.round(m.calories)} kcal</div>
+                  <div>
+                    {Math.round(m.calories)} kcal{m.cost != null ? ` · ${Math.round(m.cost)}` : ""}
+                  </div>
                   <div className="text-xs">
                     P {Math.round(m.proteinG)} · C {Math.round(m.carbsG)} · F {Math.round(m.fatG)}
                   </div>

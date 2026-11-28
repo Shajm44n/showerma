@@ -58,6 +58,10 @@ export const ProfileSchema = z.object({
   /** Self-reported conditions, e.g. "type 2 diabetes", "PCOS", "hypertension". */
   conditions: z.array(z.string().max(60)).max(20).default([]),
   goal: GoalSchema,
+  /** Daily food budget in `currency` (home food + delivery). Optional. */
+  dailyBudget: z.number().positive().max(1_000_000).optional(),
+  /** ISO 4217 code, e.g. "INR". */
+  currency: z.string().regex(/^[A-Z]{3}$/).default("INR"),
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 export type ProfileInput = z.input<typeof ProfileSchema>;
@@ -139,6 +143,8 @@ export const MealLogInputSchema = z.object({
   items: z.array(FoodItemSchema).min(1),
   eatenAt: z.iso.datetime().optional(),
   photoPath: z.string().optional(),
+  /** What the user paid, in their currency (e.g. a delivery order). */
+  cost: z.number().min(0).max(1_000_000).optional(),
 });
 export type MealLogInput = z.infer<typeof MealLogInputSchema>;
 
@@ -151,6 +157,8 @@ export const PlannedMealSchema = NutrientsSchema.extend({
   portion: z.string(),
   /** Why this dish fits the user (goal, lab flags, region). */
   why: z.string(),
+  /** Estimated cost to cook at home, in the user's currency. */
+  estimatedCost: z.number().min(0).optional(),
 });
 export type PlannedMeal = z.infer<typeof PlannedMealSchema>;
 
@@ -173,3 +181,35 @@ export const WeightEntryInputSchema = z.object({
   date: z.iso.date().optional(),
 });
 export type WeightEntryInput = z.infer<typeof WeightEntryInputSchema>;
+
+// ---------------------------------------------------------------------------
+// Delivery suggestions (e.g. from the Swiggy Food MCP server)
+
+export const DeliveryDishSchema = z.object({
+  name: z.string(),
+  quantity: z.number().int().min(1).max(20),
+  price: z.number().min(0),
+});
+export type DeliveryDish = z.infer<typeof DeliveryDishSchema>;
+
+export const DeliverySuggestionSchema = z.object({
+  restaurant: z.string(),
+  dishes: z.array(DeliveryDishSchema).min(1),
+  /** Total including delivery fees/taxes when known, in the user's currency. */
+  totalPrice: z.number().min(0),
+  estimatedCalories: z.number().min(0),
+  estimatedProteinG: z.number().min(0),
+  estimatedCarbsG: z.number().min(0),
+  estimatedFatG: z.number().min(0),
+  deliveryTimeMin: z.number().min(0).nullable(),
+  rating: z.number().min(0).max(5).nullable(),
+  why: z.string(),
+  cautions: z.string(),
+});
+export type DeliverySuggestion = z.infer<typeof DeliverySuggestionSchema>;
+
+export const DeliveryResultSchema = z.object({
+  suggestions: z.array(DeliverySuggestionSchema),
+  notes: z.string(),
+});
+export type DeliveryResult = z.infer<typeof DeliveryResultSchema>;

@@ -1,7 +1,10 @@
 import {
+  DeliveryResultSchema,
+  DeliverySuggestionSchema,
   LabReportSchema,
   MealEstimateSchema,
   MealPlanSchema,
+  type DeliveryResult,
   type LabReport,
   type MealEstimate,
   type MealPlan,
@@ -9,10 +12,14 @@ import {
 import { z } from "zod";
 import type { UserContext } from "../context";
 import {
+  AiDeliveryResult,
   AiLabReport,
   AiMealEstimate,
   AiMealPlan,
   companionSystem,
+  DELIVERY_FINAL,
+  deliverySystem,
+  deliveryUser,
   LAB_SYSTEM,
   LAB_USER,
   mealSystem,
@@ -120,7 +127,27 @@ interface ResponsesResult {
   status?: string;
   error?: { message?: string } | null;
   incomplete_details?: { reason?: string } | null;
-  output?: { type: string; content?: { type: string; text?: string }[] }[];
+  output?: {
+    type: string;
+    content?: { type: string; text?: string }[];
+    call_id?: string;
+    name?: string;
+    arguments?: string;
+  }[];
+}
+
+/** Max tool-calling rounds per delivery search (each round is one OpenRouter request). */
+const MAX_AGENT_STEPS = 5;
+
+/** Keeps suggestions that pass the core schema; drops malformed ones instead of failing all. */
+export function cleanDeliveryResult(raw: z.infer<typeof AiDeliveryResult>): DeliveryResult {
+  const suggestions = raw.suggestions
+    .map((s) => ({ ...s, dishes: s.dishes.map((d) => ({ ...d, quantity: Math.max(1, Math.round(d.quantity)) })) }))
+    .flatMap((s) => {
+      const r = DeliverySuggestionSchema.safeParse(s);
+      return r.success ? [r.data] : [];
+    });
+  return DeliveryResultSchema.parse({ suggestions, notes: raw.notes });
 }
 
 export function outputText(data: ResponsesResult): string {
@@ -138,7 +165,7 @@ export function outputText(data: ResponsesResult): string {
 async function structured<S extends z.ZodType>(
   schema: S,
   name: string,
-  opts: { system: string; parts: InputPart[]; models: string[]; pdf?: boolean; maxOutputTokens: number },
+  opts: { system: string; parts: InputPart[] | string; models: string[]; pdf?: boolean; maxOutputTokens: number },
 ): Promise<z.infer<S>> {
   const cfg = openRouterConfig();
   if (!cfg.apiKey) throw new AIError("OPENROUTER_API_KEY is not set.");
@@ -262,5 +289,59 @@ export const openRouterProvider: AIProvider = {
     });
     if (!res.ok || !res.body) throw await httpError(res);
     yield* sseTextDeltas(res.body);
+  },
+
+  async suggestDelivery(ctx, tools, req): Promise<DeliveryResult> {
+    const cfg = openRouterConfig();
+    if (!cfg.apiKey) throw new AIError("OPENROUTER_API_KEY is not set.");
+    if (!tools.list.length) throw new AIError("The delivery app did not offer any search tools.");
+    const fnTools = tools.list.map((t) => ({ type: "function", name: t.name, description: t.description, parameters: t.parameters }));
+    const input: unknown[] = [
+      { role: "system", content: deliverySystem(ctx) },
+      { role: "user", content: deliveryUser(req.slot, req.craving) },
+    ];
+    const gathered: string[] = [];
+
+    for (let step = 0; step < MAX_AGENT_STEPS; step++) {
+      const res = await fetch(`${cfg.baseUrl}/responses`, {
+        method: "POST",
+        headers: headers(cfg.apiKey),
+        signal: AbortSignal.timeout(90_000),
+        body: JSON.stringify({ models: cfg.textModels, input, tools: fnTools, max_output_tokens: 4000 }),
+      });
+      if (!res.ok) throw await httpError(res);
+      const data = (await res.json()) as ResponsesResult;
+      if (data.error) throw new AIError(`The AI failed: ${data.error.message ?? "unknown error"}`);
+      const calls = (data.output ?? []).filter((o) => o.type === "function_call" && o.name && o.call_id);
+      if (!calls.length) break;
+      for (const call of calls) {
+        let args: Record<string, unknown> = {};
+        try {
+          args = JSON.parse(call.arguments || "{}");
+        } catch {
+          /* model sent invalid JSON: call with no arguments and let the tool report it */
+        }
+        let output: string;
+        try {
+          output = await tools.call(call.name!, args);
+        } catch (err) {
+          output = `Error: ${(err as Error).message}`;
+        }
+        input.push({ type: "function_call", call_id: call.call_id, name: call.name, arguments: call.arguments ?? "{}" });
+        input.push({ type: "function_call_output", call_id: call.call_id, output });
+        gathered.push(`### ${call.name}(${JSON.stringify(args)})\n${output}`);
+      }
+    }
+    if (!gathered.length) throw new AIError("The AI did not search the delivery app. Please try again.");
+
+    // Final answer as structured JSON from the gathered data only (works on models without tool+JSON support).
+    const data = gathered.join("\n\n");
+    const raw = await structured(AiDeliveryResult, "delivery_suggestions", {
+      system: deliverySystem(ctx),
+      parts: `${deliveryUser(req.slot, req.craving)}\n\nData from the delivery app:\n${data.length > 40000 ? data.slice(-40000) : data}\n\n${DELIVERY_FINAL}`,
+      models: cfg.textModels,
+      maxOutputTokens: 4000,
+    });
+    return cleanDeliveryResult(raw);
   },
 };

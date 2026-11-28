@@ -12,7 +12,11 @@
     "APP_PASSCODE",
     "STORE_UPLOADS",
     "UPLOAD_DIR",
-    "VERCEL"
+    "VERCEL",
+    "DELIVERY_OAUTH_REDIRECT_URL",
+    "SWIGGY_FOOD_MCP_URL",
+    "DELIVERY_MCP_AUTH",
+    "DATABASE_POOL_MAX"
   ],
   "tasks": {
     "build": {

@@ -36,6 +36,8 @@ export function OnboardingForm({ initial }: { initial: Profile | null }) {
       allergies: list(f.get("allergies")),
       dislikes: list(f.get("dislikes")),
       conditions: list(f.get("conditions")),
+      dailyBudget: num(f.get("dailyBudget")),
+      currency: String(f.get("currency") || "INR").toUpperCase(),
       goal: {
         type: f.get("goalType"),
         targetWeightKg: num(f.get("targetWeightKg")),
@@ -79,6 +81,8 @@ export function OnboardingForm({ initial }: { initial: Profile | null }) {
         <Field name="allergies" label="Allergies (comma separated)" defaultValue={v?.allergies.join(", ")} placeholder="peanut" />
         <Field name="dislikes" label="Dislikes (comma separated)" defaultValue={v?.dislikes.join(", ")} placeholder="bitter gourd" />
         <Field name="conditions" label="Health conditions (comma separated)" defaultValue={v?.conditions.join(", ")} placeholder="PCOS, hypertension" />
+        <Field name="dailyBudget" label="Daily food budget (optional)" type="number" step="1" defaultValue={v?.dailyBudget} placeholder="400" />
+        <Field name="currency" label="Currency" defaultValue={v?.currency ?? "INR"} placeholder="INR" />
       </section>
 
       <section className="card grid gap-4 sm:grid-cols-3">

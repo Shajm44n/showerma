@@ -21,6 +21,7 @@ export function MealLogger() {
   const [estimate, setEstimate] = useState<MealEstimate | null>(null);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [cost, setCost] = useState("");
 
   async function analyse(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -46,7 +47,14 @@ export function MealLogger() {
     setBusy(true);
     setError(null);
     try {
-      await send("/api/meals", { slot, title: estimate.title, items: estimate.items, photoPath: photoPath ?? undefined });
+      await send("/api/meals", {
+        slot,
+        title: estimate.title,
+        items: estimate.items,
+        photoPath: photoPath ?? undefined,
+        cost: cost ? Number(cost) : undefined,
+      });
+      setCost("");
       setEstimate(null);
       setPhotoPath(null);
       setPreview(null);
@@ -99,6 +107,10 @@ export function MealLogger() {
             <label className="flex-1">
               <span className="label">Meal</span>
               <input className="input" value={estimate.title} onChange={(e) => setEstimate({ ...estimate, title: e.target.value })} />
+            </label>
+            <label className="w-28">
+              <span className="label">Cost (optional)</span>
+              <input className="input" type="number" min={0} value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
             </label>
             <label>
               <span className="label">Slot</span>

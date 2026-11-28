@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 vi.mock("../context", () => ({ contextToPrompt: () => "CTX" }));
+vi.mock("../db", () => ({ db: {} }));
 
 const { extractJson, openRouterProvider, outputText, sseTextDeltas, strictJsonSchema } = await import("./openrouter");
 const { AIError } = await import("./types");
@@ -148,5 +149,85 @@ describe("provider", () => {
     vi.stubEnv("OPENROUTER_API_KEY", "");
     await expect(openRouterProvider.estimateMeal({ base64: "A", mediaType: "image/png" }, undefined, null)).rejects.toThrow(/OPENROUTER_API_KEY/);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("delivery agent", () => {
+  const ctx = {
+    profile: { allergies: [] },
+    budget: { remaining: 300, currency: "INR" },
+  } as never;
+  const suggestion = {
+    restaurant: "Udupi Grand",
+    dishes: [{ name: "Ragi dosa", quantity: 1, price: 120 }],
+    totalPrice: 150,
+    estimatedCalories: 350,
+    estimatedProteinG: 9,
+    estimatedCarbsG: 55,
+    estimatedFatG: 9,
+    deliveryTimeMin: 25,
+    rating: 4.4,
+    why: "Low GI",
+    cautions: "",
+  };
+  const callItem = (name: string, args: object) =>
+    new Response(
+      JSON.stringify({ output: [{ type: "function_call", call_id: `c_${name}`, name, arguments: JSON.stringify(args) }] }),
+      { status: 200 },
+    );
+
+  it("runs tools, then asks for a structured final answer from gathered data only", async () => {
+    const calls: string[] = [];
+    const tools = {
+      provider: "swiggy" as const,
+      list: [{ name: "search_restaurants", description: "Search", parameters: { type: "object", properties: { query: { type: "string" } } } }],
+      call: vi.fn(async (name: string, args: Record<string, unknown>) => {
+        calls.push(`${name}:${JSON.stringify(args)}`);
+        return "Udupi Grand — Ragi dosa ₹120";
+      }),
+      close: async () => {},
+    };
+    fetchMock
+      .mockResolvedValueOnce(callItem("search_restaurants", { query: "dosa" }))
+      .mockResolvedValueOnce(ok("I found Udupi Grand."))
+      .mockResolvedValueOnce(ok(JSON.stringify({ suggestions: [suggestion, { ...suggestion, dishes: [] }], notes: "" })));
+
+    const res = await openRouterProvider.suggestDelivery(ctx, tools, { slot: "dinner", craving: "dosa" });
+    expect(calls).toEqual(['search_restaurants:{"query":"dosa"}']);
+    // malformed suggestion (no dishes) dropped, valid one kept
+    expect(res.suggestions.map((s) => s.restaurant)).toEqual(["Udupi Grand"]);
+
+    const first = JSON.parse(fetchMock.mock.calls[0]![1].body);
+    expect(first.tools[0]).toMatchObject({ type: "function", name: "search_restaurants" });
+    const second = JSON.parse(fetchMock.mock.calls[1]![1].body);
+    expect(second.input.slice(-2)).toEqual([
+      { type: "function_call", call_id: "c_search_restaurants", name: "search_restaurants", arguments: '{"query":"dosa"}' },
+      { type: "function_call_output", call_id: "c_search_restaurants", output: "Udupi Grand — Ragi dosa ₹120" },
+    ]);
+    const final = JSON.parse(fetchMock.mock.calls[2]![1].body);
+    expect(final.tools).toBeUndefined();
+    expect(final.text.format.name).toBe("delivery_suggestions");
+    expect(final.input[1].content).toContain("Ragi dosa ₹120");
+  });
+
+  it("stops after a bounded number of tool rounds", async () => {
+    const tools = {
+      provider: "swiggy" as const,
+      list: [{ name: "search_restaurants", description: "", parameters: { type: "object" } }],
+      call: vi.fn(async () => "nothing"),
+      close: async () => {},
+    };
+    fetchMock.mockImplementation(async (_u: string, init: { body: string }) =>
+      JSON.parse(init.body).tools ? callItem("search_restaurants", {}) : ok(JSON.stringify({ suggestions: [], notes: "none" })),
+    );
+    const res = await openRouterProvider.suggestDelivery(ctx, tools, { slot: "lunch" });
+    expect(tools.call).toHaveBeenCalledTimes(5);
+    expect(res.notes).toBe("none");
+  });
+
+  it("fails clearly if the model never searches", async () => {
+    const tools = { provider: "swiggy" as const, list: [{ name: "search", description: "", parameters: {} }], call: vi.fn(), close: async () => {} };
+    fetchMock.mockResolvedValueOnce(ok("I can't help"));
+    await expect(openRouterProvider.suggestDelivery(ctx, tools, { slot: "lunch" })).rejects.toThrow(/did not search/);
   });
 });
