@@ -1,11 +1,17 @@
 import { redirect } from "next/navigation";
+import { currentUserId } from "./auth";
 import { buildUserContext } from "./context";
 import { db } from "./db";
-import { getUserId } from "./user";
 
 /** For server pages: returns the user's context or sends them to onboarding. */
+export async function requireUserId(): Promise<string> {
+  const id = await currentUserId();
+  if (!id) redirect("/login");
+  return id;
+}
+
 export async function requireContext() {
-  const userId = await getUserId();
+  const userId = await requireUserId();
   const ctx = await buildUserContext(userId);
   if (!ctx) redirect("/onboarding");
   return { userId, ctx };

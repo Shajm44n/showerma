@@ -41,5 +41,12 @@ export const POST = route(async (req: Request) => {
   return new Response(stream, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 });
 
+/** Clears the user's chat history with the coach. */
+export const DELETE = route(async () => {
+  const userId = await getUserId();
+  const { count } = await db.chatMessage.deleteMany({ where: { userId } });
+  return Response.json({ deleted: count });
+});
+
 /** AI calls on free models can be slow (Vercel allows up to 300 s). */
 export const maxDuration = 300;

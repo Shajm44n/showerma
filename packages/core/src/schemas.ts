@@ -62,6 +62,8 @@ export const ProfileSchema = z.object({
   dailyBudget: z.number().positive().max(1_000_000).optional(),
   /** ISO 4217 code, e.g. "INR". */
   currency: z.string().regex(/^[A-Z]{3}$/).default("INR"),
+  /** IANA time zone from the user's device, e.g. "Asia/Kolkata". Defines "today". */
+  timezone: z.string().max(60).optional(),
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 export type ProfileInput = z.input<typeof ProfileSchema>;

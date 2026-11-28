@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BagIcon, CalendarIcon, CameraIcon, ChatIcon, HeartIcon, HomeIcon, PlugIcon, UserIcon } from "./Icons";
+import { BagIcon, CalendarIcon, CameraIcon, ChatIcon, HeartIcon, HomeIcon, PlugIcon, TrophyIcon, UserIcon } from "./Icons";
 
 /** Main destinations: bottom tab bar on phones, top bar on larger screens. */
 const TABS = [
   { href: "/dashboard", label: "Today", Icon: HomeIcon },
-  { href: "/meals", label: "Log meal", Icon: CameraIcon },
   { href: "/plan", label: "Plan", Icon: CalendarIcon },
-  { href: "/delivery", label: "Order", Icon: BagIcon },
-  { href: "/companion", label: "Chat", Icon: ChatIcon },
+  { href: "/meals", label: "Log", Icon: CameraIcon, primary: true },
+  { href: "/progress", label: "Progress", Icon: TrophyIcon },
+  { href: "/companion", label: "Coach", Icon: ChatIcon },
 ];
 const SECONDARY = [
+  { href: "/delivery", label: "Order food", Icon: BagIcon },
   { href: "/health", label: "Health", Icon: HeartIcon },
   { href: "/connect", label: "Connect AI", Icon: PlugIcon },
   { href: "/onboarding", label: "Profile", Icon: UserIcon },
@@ -45,7 +46,7 @@ export function Nav() {
             key={href}
             href={href}
             aria-label={label}
-            className={`flex h-11 w-11 items-center justify-center rounded-full ${active(href) ? "bg-brand-100 text-brand-700" : "text-stone-600"}`}
+            className={`flex h-11 w-10 items-center justify-center rounded-full ${active(href) ? "bg-brand-100 text-brand-700" : "text-stone-600"}`}
           >
             <Icon />
           </Link>
@@ -70,7 +71,7 @@ export function BottomTabs() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
       >
-        {TABS.map(({ href, label, Icon }) => (
+        {TABS.map(({ href, label, Icon, primary }) => (
           <Link
             key={href}
             href={href}
@@ -79,7 +80,13 @@ export function BottomTabs() {
               active(href) ? "font-semibold text-brand-700" : "text-stone-500"
             }`}
           >
-            <Icon />
+            {primary ? (
+              <span className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg ring-4 ring-white">
+                <Icon />
+              </span>
+            ) : (
+              <Icon />
+            )}
             {label}
           </Link>
         ))}

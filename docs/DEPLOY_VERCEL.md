@@ -1,6 +1,6 @@
 # Deploy FitEat to Vercel (free tier)
 
-The app uses free OpenRouter models, a free Neon Postgres database created from Vercel, and an optional passcode so only people you share it with can open it. About 10 minutes.
+The app uses free OpenRouter models, a free Neon Postgres database created from Vercel, with email + password accounts and an optional invite code so only people you share it with can sign up. About 10 minutes.
 
 ## 1. Get a free OpenRouter key
 
@@ -30,7 +30,7 @@ Go to **Settings → Environment Variables** and add:
 | Name | Value |
 | --- | --- |
 | `OPENROUTER_API_KEY` | your `sk-or-...` key |
-| `APP_PASSCODE` | a passcode of your choice, so the link isn't open to everyone |
+| `SIGNUP_CODE` | an invite code of your choice; only people who know it can create an account (the older `APP_PASSCODE` also works) |
 
 Optional:
 
@@ -43,7 +43,7 @@ Defaults for both lists: `nvidia/nemotron-3.5-super-vl:free, google/gemma-4-31b-
 
 ## 5. Redeploy and test
 
-Open **Deployments**, then **⋯** → **Redeploy** on the latest one. Open the URL, enter the passcode, and go through:
+Open **Deployments**, then **⋯** → **Redeploy** on the latest one. Open the URL, tap **Get started**, create your account (email, password and the invite code), and go through:
 
 1. Onboarding: profile, region, diet and goal.
 2. Health: log a weight, then upload a blood report (a clear photo works best; text PDFs also work) and check the values.
@@ -81,11 +81,11 @@ Swiggy and Zomato already allow **Claude** to sign in, so this works today:
 3. Add Zomato and/or Swiggy to Claude. On the free plan, use the Claude Desktop config shown on the Connect AI page; on paid plans, add them as custom connectors.
 4. Ask Claude: *"Using FitEat, check what I have left today, find a healthy dinner on Zomato within my budget, and send the best 3 to FitEat."*
 
-`/api/mcp` is not behind the passcode; it requires the connector key instead. Revoke a key on the Connect AI page at any time.
+`/api/mcp` does not use the login session; it requires the connector key instead. Revoke a key on the Connect AI page at any time.
 
 ## Good to know
 
-- **Not real login.** Everyone with the passcode shares one demo account. Use test data only.
+- **Accounts:** each person signs up with email and password, and their data is private to their account. The first account created takes over any data entered before accounts existed. There's no password reset by email yet.
 - **Uploads are not stored on Vercel.** Photos and reports are sent to the AI and then discarded. Meal history shows no thumbnails there.
 - **Scanned PDFs:** the free PDF parser reads text-based PDFs. For a scanned report, upload a photo or screenshot instead.
 - **Function time limit:** AI routes allow up to 300 s, the Vercel Hobby maximum.

@@ -1,195 +1,205 @@
 import { formatMoney, type MealSlot } from "@fiteat/core";
 import Link from "next/link";
 import { AiNotice } from "@/components/AiNotice";
-import { BagIcon, CameraIcon, ChatIcon } from "@/components/Icons";
+import { BadgeCelebration } from "@/components/BadgeCelebration";
+import { CalorieRing } from "@/components/CalorieRing";
+import { BagIcon, ChatIcon } from "@/components/Icons";
 import { LabFlags } from "@/components/LabFlags";
-import { ProgressBar } from "@/components/ProgressBar";
+import { WeightChart } from "@/components/WeightChart";
 import { requireContext, WEEKDAYS } from "@/lib/page";
+import { loadProgress } from "@/lib/progress";
 
-const UNITS: Record<string, [string, string]> = {
-  calories: ["Calories", "kcal"],
-  proteinG: ["Protein", "g"],
-  carbsG: ["Carbs", "g"],
-  fatG: ["Fat", "g"],
-  fiberG: ["Fibre", "g"],
-};
-
-const ORDER: MealSlot[] = ["breakfast", "lunch", "snack", "dinner"];
+const SLOTS: { slot: MealSlot; label: string; emoji: string }[] = [
+  { slot: "breakfast", label: "Breakfast", emoji: "🌅" },
+  { slot: "lunch", label: "Lunch", emoji: "🍛" },
+  { slot: "snack", label: "Snack", emoji: "🍎" },
+  { slot: "dinner", label: "Dinner", emoji: "🌙" },
+];
 
 export default async function DashboardPage() {
-  const { ctx } = await requireContext();
+  const { userId, ctx } = await requireContext();
+  const progress = await loadProgress(userId, ctx);
   const p = ctx.profile;
   const money = (n: number) => formatMoney(n, p.currency);
   const todayName = WEEKDAYS[new Date().getDay()]!;
   const todayPlan = ctx.plan?.days.find((d) => d.day.toLowerCase() === todayName.toLowerCase()) ?? ctx.plan?.days[0];
-  const cal = ctx.today.progress.find((x) => x.key === "calories");
-  const remainingKcal = Math.max(0, (cal?.target ?? 0) - (cal?.eaten ?? 0));
-
-  // Next planned meal = first slot not logged yet today.
-  const loggedSlots = new Set(ctx.today.meals.map((m) => m.slot));
-  const nextSlot = ORDER.find((s) => !loggedSlots.has(s));
-  const nextMeal = nextSlot ? todayPlan?.meals.find((m) => m.slot === nextSlot) : undefined;
+  const cal = ctx.today.progress.find((x) => x.key === "calories")!;
+  const macro = (key: string) => ctx.today.progress.find((x) => x.key === key)!;
+  const newBadges = progress.badges.filter((b) => progress.newBadges.includes(b.id));
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">Hi {p.name} 👋</h1>
-        <p className="text-sm text-stone-600">{todayName}</p>
+      <BadgeCelebration badges={newBadges} />
+
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Hi {p.name} 👋</h1>
+          <p className="text-sm text-stone-600">{todayName}</p>
+        </div>
+        <Link href="/progress" className="flex shrink-0 items-center gap-2" aria-label="Your progress">
+          <span className="chip bg-orange-100 px-3 py-1.5 text-sm text-orange-800">🔥 {progress.streak}</span>
+          <span className="chip bg-brand-100 px-3 py-1.5 text-sm text-brand-700">Lv {progress.level.number}</span>
+        </Link>
       </div>
 
-      {/* Key numbers */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        <Stat label="Calories left" value={`${remainingKcal}`} sub={`of ${ctx.macros.calories} kcal`} />
-        <Stat
-          label="Budget left"
-          value={ctx.budget.remaining === null ? "—" : money(ctx.budget.remaining)}
-          sub={ctx.budget.daily === null ? "Not set" : `of ${money(ctx.budget.daily)}`}
-          href={ctx.budget.daily === null ? "/onboarding" : undefined}
-        />
-        <Stat label="BMI" value={String(ctx.bmi)} sub={ctx.bmiCategory[0]!.toUpperCase() + ctx.bmiCategory.slice(1)} />
-      </div>
-
-      {/* Quick actions */}
-      <div className="grid grid-cols-3 gap-2">
-        <Action href="/meals" icon={<CameraIcon />} label="Log meal" primary />
-        <Action href="/delivery" icon={<BagIcon />} label="Order food" />
-        <Action href="/companion" icon={<ChatIcon />} label="Ask coach" />
-      </div>
-
-      {/* Next meal */}
-      <section className="card space-y-2">
-        <h2 className="font-semibold">{nextSlot ? `Next: ${nextSlot}` : "All meals logged today 🎉"}</h2>
-        {nextMeal ? (
-          <>
-            <p className="text-base font-medium">{nextMeal.dish}</p>
-            <p className="text-sm text-stone-600">
-              {nextMeal.portion} · {Math.round(nextMeal.calories)} kcal
-            </p>
-            <ul className="space-y-1 text-sm">
-              <li>
-                🏠 Cook at home{nextMeal.estimatedCost !== undefined && <> · ~{money(nextMeal.estimatedCost)}</>}
-                {nextMeal.whereToGet && <span className="text-stone-600"> · {nextMeal.whereToGet}</span>}
-              </li>
-              {nextMeal.eatOutWhere && (
-                <li>
-                  🍽️ Eat out{nextMeal.eatOutPrice != null && <> · ~{money(nextMeal.eatOutPrice)}</>}
-                  <span className="text-stone-600"> · {nextMeal.eatOutWhere}</span>
-                </li>
-              )}
-            </ul>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Link href={`/delivery?slot=${nextMeal.slot}&craving=${encodeURIComponent(nextMeal.dish)}`} className="btn-secondary">
-                Find on Swiggy
-              </Link>
-              <Link href="/plan" className="btn-secondary">
-                Full plan
-              </Link>
+      {/* Calories ring + macros */}
+      <section className="card">
+        <div className="flex items-center gap-4">
+          <CalorieRing eaten={cal.eaten} target={cal.target} />
+          <dl className="grid flex-1 gap-2 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-stone-500">Eaten</dt>
+              <dd className="font-semibold">{cal.eaten} kcal</dd>
             </div>
-            <AiNotice compact />
-          </>
-        ) : nextSlot ? (
-          <div className="space-y-2">
-            <p className="text-sm text-stone-600">No plan yet. Create one to get daily meal ideas with prices.</p>
-            <Link href="/plan" className="btn">
-              Create my plan
-            </Link>
-          </div>
-        ) : null}
+            <div className="flex justify-between">
+              <dt className="text-stone-500">Target</dt>
+              <dd className="font-semibold">{cal.target} kcal</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-stone-500">Budget left</dt>
+              <dd className="font-semibold">
+                {ctx.budget.remaining === null ? (
+                  <Link href="/onboarding" className="text-brand-700 underline">
+                    Set
+                  </Link>
+                ) : (
+                  money(ctx.budget.remaining)
+                )}
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          {(
+            [
+              ["proteinG", "Protein", "bg-sky-500"],
+              ["carbsG", "Carbs", "bg-amber-500"],
+              ["fatG", "Fat", "bg-rose-500"],
+            ] as const
+          ).map(([key, label, color]) => {
+            const m = macro(key);
+            return (
+              <div key={key}>
+                <div className="text-xs text-stone-500">{label}</div>
+                <div className="mt-1 h-1.5 rounded-full bg-stone-100">
+                  <div className={`h-1.5 rounded-full ${color}`} style={{ width: `${Math.min(100, m.ratio * 100)}%` }} />
+                </div>
+                <div className="mt-1 text-xs font-medium">
+                  {m.eaten}/{m.target} g
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="card space-y-3">
-          <h2 className="font-semibold">Today so far</h2>
-          {ctx.today.progress.map((x) => (
-            <ProgressBar key={x.key} label={UNITS[x.key]![0]} unit={UNITS[x.key]![1]} eaten={x.eaten} target={x.target} />
-          ))}
-          {ctx.today.meals.length ? (
-            <ul className="space-y-1 pt-2 text-sm">
-              {ctx.today.meals.map((m, i) => (
-                <li key={i} className="flex justify-between gap-2">
-                  <span className="min-w-0 truncate">
-                    <span className="capitalize text-stone-500">{m.slot}:</span> {m.title}
-                  </span>
-                  <span className="shrink-0 text-stone-500">{m.calories} kcal</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-stone-500">No meals logged yet.</p>
-          )}
-        </section>
+      {progress.paceWarning && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">⚠️ {progress.paceWarning}</p>}
 
-        <section className="card space-y-3">
-          <h2 className="font-semibold">Goal</h2>
-          <p className="text-sm">
-            {p.goal.type === "maintain"
-              ? "Maintain your weight"
-              : `${p.goal.type === "lose" ? "Lose" : "Gain"} to ${p.goal.targetWeightKg ?? "?"} kg`}{" "}
-            <span className="text-stone-500">
-              · {ctx.target.weeklyChangeKg > 0 ? "+" : ""}
-              {ctx.target.weeklyChangeKg} kg/week{ctx.target.weeksToGoal ? ` · about ${ctx.target.weeksToGoal} weeks` : ""}
-            </span>
-          </p>
-          {ctx.target.notes.length > 0 && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">{ctx.target.notes.join(" ")}</p>}
-          {ctx.weights.length > 0 && (
-            <p className="text-sm text-stone-600">
-              Latest weight: {ctx.weights.at(-1)!.weightKg} kg ({ctx.weights.at(-1)!.date})
-            </p>
-          )}
-          <Link href="/health" className="btn-secondary">
-            Log weight
-          </Link>
-        </section>
+      {/* Meals by slot */}
+      <section className="card !p-0">
+        <h2 className="px-4 pt-4 font-semibold sm:px-5">Today&apos;s meals</h2>
+        <ul className="divide-y divide-stone-100">
+          {SLOTS.map(({ slot, label, emoji }) => {
+            const logged = ctx.today.meals.filter((m) => m.slot === slot);
+            const planned = todayPlan?.meals.find((m) => m.slot === slot);
+            const kcal = logged.reduce((s, m) => s + m.calories, 0);
+            return (
+              <li key={slot} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-stone-100 text-xl" aria-hidden>
+                  {emoji}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-medium">{label}</span>
+                    {logged.length > 0 && <span className="text-sm text-stone-600">{kcal} kcal</span>}
+                  </div>
+                  {logged.length > 0 ? (
+                    <div className="truncate text-sm text-stone-500">{logged.map((m) => m.title).join(", ")}</div>
+                  ) : planned ? (
+                    <div className="truncate text-sm text-stone-500">
+                      Suggested: {planned.dish} · {Math.round(planned.calories)} kcal
+                      {planned.estimatedCost !== undefined ? ` · ~${money(planned.estimatedCost)}` : ""}
+                    </div>
+                  ) : (
+                    <div className="text-sm text-stone-400">Not logged yet</div>
+                  )}
+                </div>
+                <Link
+                  href={`/meals?slot=${slot}`}
+                  aria-label={`Add ${label}`}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-brand-600 text-2xl leading-none text-brand-700"
+                >
+                  +
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {todayPlan && (
+          <div className="px-4 pb-4 sm:px-5">
+            <AiNotice compact />
+          </div>
+        )}
+      </section>
 
-        <section className="card space-y-3 md:col-span-2">
-          <h2 className="font-semibold">Blood report</h2>
-          {ctx.labs ? (
-            <>
-              <LabFlags flags={ctx.labs.flags} />
-              {ctx.labs.needsDoctor && (
-                <p className="text-sm font-medium text-red-700">Some values need a doctor&apos;s review. Please share this report with your doctor.</p>
-              )}
-              <AiNotice compact />
-            </>
-          ) : (
-            <p className="text-sm text-stone-500">Upload a recent blood report so your plan can adapt to it.</p>
-          )}
-          <Link href="/health" className="btn-secondary">
-            {ctx.labs ? "Health details" : "Upload report"}
-          </Link>
-        </section>
+      <div className="grid grid-cols-2 gap-2">
+        <Link href="/delivery" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white font-medium">
+          <BagIcon /> Order food
+        </Link>
+        <Link href="/companion" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white font-medium">
+          <ChatIcon /> Ask coach
+        </Link>
       </div>
+
+      {progress.nextBadge && (
+        <Link href="/progress" className="card flex items-center gap-3">
+          <span className="text-3xl grayscale" aria-hidden>
+            {progress.nextBadge.emoji}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-xs uppercase tracking-wide text-stone-500">Next badge</div>
+            <div className="font-semibold">{progress.nextBadge.title}</div>
+            <div className="mt-1 h-1.5 rounded-full bg-stone-100">
+              <div
+                className="h-1.5 rounded-full bg-brand-500"
+                style={{ width: `${(progress.nextBadge.progress.current / progress.nextBadge.progress.target) * 100}%` }}
+              />
+            </div>
+            <div className="mt-0.5 text-xs text-stone-500">{progress.nextBadge.description}</div>
+          </div>
+        </Link>
+      )}
+
+      <section className="card space-y-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-semibold">Weight</h2>
+          <span className="text-sm text-stone-500">
+            BMI {ctx.bmi} · {ctx.bmiCategory}
+          </span>
+        </div>
+        <WeightChart points={ctx.weights} target={p.goal.targetWeightKg} />
+        <Link href="/health" className="btn-secondary">
+          Log weight
+        </Link>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="font-semibold">Blood report</h2>
+        {ctx.labs ? (
+          <>
+            <LabFlags flags={ctx.labs.flags} />
+            {ctx.labs.needsDoctor && (
+              <p className="text-sm font-medium text-red-700">Some values need a doctor&apos;s review. Please share this report with your doctor.</p>
+            )}
+            <AiNotice compact />
+          </>
+        ) : (
+          <p className="text-sm text-stone-500">Upload a recent blood report so your plan can adapt to it.</p>
+        )}
+        <Link href="/health" className="btn-secondary">
+          {ctx.labs ? "Health details" : "Upload report"}
+        </Link>
+      </section>
     </div>
-  );
-}
-
-function Stat({ label, value, sub, href }: { label: string; value: string; sub: string; href?: string }) {
-  const body = (
-    <>
-      <div className="text-[11px] uppercase tracking-wide text-stone-500 sm:text-xs">{label}</div>
-      <div className="mt-1 truncate text-lg font-semibold sm:text-xl">{value}</div>
-      <div className={`truncate text-xs sm:text-sm ${href ? "text-brand-700 underline" : "text-stone-600"}`}>{sub}</div>
-    </>
-  );
-  return href ? (
-    <Link href={href} className="card block !p-3 sm:!p-5">
-      {body}
-    </Link>
-  ) : (
-    <div className="card !p-3 sm:!p-5">{body}</div>
-  );
-}
-
-function Action({ href, icon, label, primary }: { href: string; icon: React.ReactNode; label: string; primary?: boolean }) {
-  return (
-    <Link
-      href={href}
-      className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border text-sm font-medium transition active:scale-[0.98] ${
-        primary ? "border-brand-600 bg-brand-600 text-white" : "border-stone-200 bg-white text-stone-800"
-      }`}
-    >
-      {icon}
-      {label}
-    </Link>
   );
 }

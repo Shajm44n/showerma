@@ -1,24 +1,27 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { PASSCODE_COOKIE, passcodeToken } from "./lib/passcode";
 
-/** When APP_PASSCODE is set, every page and API route requires the passcode cookie. */
-export async function proxy(request: NextRequest) {
-  const passcode = process.env.APP_PASSCODE;
-  if (!passcode) return NextResponse.next();
+const SESSION_COOKIE = "fiteat_session";
 
-  const cookie = request.cookies.get(PASSCODE_COOKIE)?.value;
-  if (cookie && cookie === (await passcodeToken(passcode))) return NextResponse.next();
+/** Public pages and endpoints that work without logging in. */
+const PUBLIC = ["/", "/login", "/signup"];
 
-  if (request.nextUrl.pathname.startsWith("/api/")) {
-    return NextResponse.json({ error: "Enter the passcode first." }, { status: 401 });
+/**
+ * Sends visitors without a session cookie to the login page (or 401 for API calls).
+ * The cookie is fully validated against the database in route handlers and pages.
+ */
+export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  if (PUBLIC.includes(pathname) || request.cookies.get(SESSION_COOKIE)?.value) return NextResponse.next();
+
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Please log in." }, { status: 401 });
   }
-  const url = new URL("/unlock", request.url);
-  url.searchParams.set("next", request.nextUrl.pathname);
+  const url = new URL("/login", request.url);
+  url.searchParams.set("next", pathname + search);
   return NextResponse.redirect(url);
 }
 
 export const config = {
-  // Everything except the unlock page/API, Next.js assets and the favicon.
-  // api/mcp authenticates with its own connector key.
-  matcher: ["/((?!unlock|api/unlock|api/mcp|_next/static|_next/image|favicon.ico).*)"],
+  // Everything except auth APIs, the MCP endpoint (it uses connector keys), Next.js assets and the favicon.
+  matcher: ["/((?!api/auth|api/mcp|_next/static|_next/image|favicon.ico).*)"],
 };

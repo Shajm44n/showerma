@@ -61,8 +61,21 @@ export function Chat({ name, initial, prefill }: { name: string; initial: Msg[];
     }
   }
 
+  async function clearChat() {
+    if (!confirm("Clear your whole chat with the coach? This can't be undone.")) return;
+    const res = await fetch("/api/companion", { method: "DELETE" });
+    if (res.ok) setMessages([]);
+  }
+
   return (
     <div className="card flex h-[calc(100dvh-16rem)] min-h-80 flex-col sm:h-[65vh]">
+      {messages.length > 0 && (
+        <div className="-mt-1 mb-2 flex justify-end">
+          <button type="button" className="rounded-lg px-2 py-1.5 text-sm text-stone-500 hover:bg-stone-100" onClick={clearChat} disabled={busy}>
+            🗑 Clear chat
+          </button>
+        </div>
+      )}
       <div className="flex-1 space-y-3 overflow-y-auto pr-1">
         {messages.length === 0 && (
           <div className="text-sm text-stone-600">

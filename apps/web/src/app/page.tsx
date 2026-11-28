@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Disclaimer } from "@/components/Disclaimer";
-import { getProfile, getUserId } from "@/lib/user";
+import { currentUserId } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ const FEATURES = [
 ];
 
 export default async function Home() {
-  const profile = await getProfile(await getUserId());
+  const loggedIn = Boolean(await currentUserId());
   return (
     <main className="mx-auto max-w-3xl px-4 py-16">
       <h1 className="text-4xl font-bold tracking-tight text-brand-700">FitEat</h1>
@@ -21,9 +21,20 @@ export default async function Home() {
         Your personal food companion, built around your body, your blood report and your local food.
       </p>
       <div className="mt-6 flex gap-3">
-        <Link href={profile ? "/dashboard" : "/onboarding"} className="btn">
-          {profile ? "Go to today" : "Get started"}
-        </Link>
+        {loggedIn ? (
+          <Link href="/dashboard" className="btn">
+            Go to today
+          </Link>
+        ) : (
+          <>
+            <Link href="/signup" className="btn">
+              Get started
+            </Link>
+            <Link href="/login" className="btn-secondary">
+              Log in
+            </Link>
+          </>
+        )}
       </div>
       <ul className="mt-12 grid gap-4 sm:grid-cols-2">
         {FEATURES.map(([title, body]) => (

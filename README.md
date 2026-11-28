@@ -17,12 +17,14 @@
 | **Daily budget** | Set a daily food budget. Plans show an estimated home-cooking cost per meal, logged meals can record what you paid, and the dashboard shows what's left. |
 | **Delivery picks (Swiggy)** | Connect your Swiggy account (phone + OTP). FitEat searches Swiggy restaurants and menus through Swiggy's official [MCP server](https://github.com/Swiggy/swiggy-mcp-server-manifest) and suggests meals that fit your remaining budget, calories, diet, allergies and blood-report constraints. It's **read-only**: cart, order and payment tools are never exposed to the AI, and you order in the Swiggy app. |
 | **Connect your AI (Claude + Zomato/Swiggy)** | FitEat is also an MCP server (`/api/mcp`). Add it to your own Claude account as a custom connector (works on Claude's free plan) with a personal key from **Connect AI**. Claude reads your calories, budget, diet and blood-report limits from FitEat, searches Zomato or Swiggy with their official connectors, and sends its picks and meals back into FitEat (**Order → From your AI assistant**). |
+| **Accounts** | Sign up / log in with email and password (scrypt-hashed, httpOnly session cookie). Each person's data is private. Optional invite code (`SIGNUP_CODE`). |
+| **Progress & badges** | Daily logging streaks, points and levels, badges (streaks, balanced week, protein, budget, weigh-ins, blood report, plan) and weight-goal milestones that only count at a safe pace. |
 | **Companion** | A streaming chat that knows your profile, labs, plan and what you ate today. It suggests swaps, offers encouragement and checks in on you. |
 | Workouts, Recipes | Placeholders for the next iterations. |
 
 The four AI tasks (reading blood reports, estimating meals, creating plans, the companion chat) use **free [OpenRouter](https://openrouter.ai) models** when `OPENROUTER_API_KEY` is set. They try a priority list of free models and fall back to `openrouter/free`. Without a key everything runs in **demo mode** with a built-in mock AI. Claude is also supported (`ANTHROPIC_API_KEY`).
 
-**Deploy:** see [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md) (Vercel and Neon Postgres, both on free tiers, plus an optional passcode).
+**Deploy:** see [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md) (Vercel and Neon Postgres, both on free tiers; email + password accounts with an optional invite code).
 
 ## Repository layout
 
@@ -79,7 +81,7 @@ pnpm build
 ## Roadmap
 
 1. **Validate the idea on the web** (this repo, now).
-2. Real authentication and per-user data access. Health data needs it before any deployment; today a single demo user is used (`apps/web/src/lib/user.ts`).
+2. Password reset by email, optional Google sign-in.
 3. Encrypted file storage for reports and photos (e.g. Vercel Blob), data export/delete.
 4. **Native iOS and Android** with Expo / React Native in `apps/mobile`, reusing `@fiteat/core` and the `/api` routes.
 5. Workouts (activity-adjusted targets), recipes, reminders and push nudges from the companion, progress insights.

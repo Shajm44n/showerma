@@ -1,15 +1,12 @@
 import { ProfileSchema, type Profile } from "@fiteat/core";
+import { currentUserId, UnauthorizedError } from "./auth";
 import { db } from "./db";
 
-/**
- * TODO(auth): FitEat stores health data. Replace this single demo user with real
- * authentication (and per-user access checks on every route) before any deployment.
- */
-export const DEMO_USER_ID = "demo-user";
-
+/** The logged-in user's id. Throws UnauthorizedError (→ 401 / redirect to /login) if not logged in. */
 export async function getUserId(): Promise<string> {
-  await db.user.upsert({ where: { id: DEMO_USER_ID }, update: {}, create: { id: DEMO_USER_ID } });
-  return DEMO_USER_ID;
+  const id = await currentUserId();
+  if (!id) throw new UnauthorizedError();
+  return id;
 }
 
 export async function getProfile(userId: string): Promise<Profile | null> {

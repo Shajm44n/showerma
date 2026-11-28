@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AIError } from "./ai";
+import { UnauthorizedError } from "./auth";
 import { UploadError } from "./uploads";
 
 export function jsonError(status: number, error: string, details?: unknown) {
@@ -13,6 +14,7 @@ export function route<A extends unknown[]>(fn: (...args: A) => Promise<Response>
     try {
       return await fn(...args);
     } catch (err) {
+      if (err instanceof UnauthorizedError) return jsonError(401, err.message);
       if (err instanceof z.ZodError) return jsonError(400, "Invalid input", z.flattenError(err));
       if (err instanceof UploadError) return jsonError(400, err.message);
       if (err instanceof AIError) return jsonError(502, err.message);

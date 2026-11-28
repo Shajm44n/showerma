@@ -2,7 +2,8 @@ import { formatMoney } from "@fiteat/core";
 import { recentMeals, requireContext } from "@/lib/page";
 import { MealLogger } from "./MealLogger";
 
-export default async function MealsPage() {
+export default async function MealsPage({ searchParams }: { searchParams: Promise<{ slot?: string }> }) {
+  const { slot } = await searchParams;
   const { userId, ctx } = await requireContext();
   const meals = await recentMeals(userId, 7);
   const currency = ctx.profile.currency;
@@ -11,7 +12,7 @@ export default async function MealsPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Log a meal</h1>
       <section className="card">
-        <MealLogger />
+        <MealLogger initialSlot={slot} />
       </section>
       <section className="card">
         <h2 className="mb-3 font-semibold">Last 7 days</h2>

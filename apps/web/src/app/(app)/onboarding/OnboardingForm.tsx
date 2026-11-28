@@ -79,6 +79,7 @@ export function OnboardingForm({ initial }: { initial: Profile | null }) {
       conditions: list(f.get("conditions")),
       dailyBudget: num(f.get("dailyBudget")),
       currency: String(f.get("currency") || "INR").toUpperCase(),
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
       goal: {
         type: f.get("goalType"),
         targetWeightKg: num(f.get("targetWeightKg")),

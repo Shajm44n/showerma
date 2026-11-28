@@ -3,3 +3,4 @@ export * from "./body";
 export * from "./labs";
 export * from "./nutrition";
 export * from "./budget";
+export * from "./progress";

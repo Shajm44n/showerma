@@ -12,6 +12,12 @@ datasource db {
 model User {
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())
+  /// Login email (lower-case). Null only for the legacy demo user before it is claimed.
+  email        String?  @unique
+  /// scrypt hash, format "scrypt$N$r$p$saltB64$hashB64"
+  passwordHash String?
+  /// Badge ids the user has already been shown (for "new badge" celebrations).
+  seenBadges   Json?
   /// Validated by ProfileSchema in @fiteat/core. Null until onboarding is done.
   profile   Json?
 
@@ -22,6 +28,7 @@ model User {
   messages  ChatMessage[]
   delivery  DeliveryConnection[]
   connectorKeys ConnectorKey[]
+  sessions  Session[]
   externalSuggestions ExternalSuggestion[]
 }
 
@@ -142,4 +149,16 @@ model ExternalSuggestion {
   notes     String   @default("")
 
   @@index([userId, createdAt])
+}
+
+/// Login session. The cookie holds a random token; only its SHA-256 hash is stored.
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId])
 }

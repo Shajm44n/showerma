@@ -1,6 +1,7 @@
 import {
   bmi,
   budgetStatus,
+  localDate,
   formatMoney,
   type BudgetStatus,
   bmiCategory,
@@ -39,10 +40,14 @@ export interface UserContext {
   budget: BudgetStatus;
 }
 
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
+/** The user's time zone (from their device at onboarding), else DEFAULT_TIMEZONE, else India. */
+export function userTimeZone(p: { timezone?: string } | null | undefined): string {
+  return p?.timezone || process.env.DEFAULT_TIMEZONE || "Asia/Kolkata";
+}
+
+/** Today's date (YYYY-MM-DD) in the user's time zone. */
+export function todayLocal(p: { timezone?: string } | null | undefined): string {
+  return localDate(new Date(), userTimeZone(p));
 }
 
 /** Everything the app (and the AI) needs to personalise advice for a user. */
@@ -50,12 +55,17 @@ export async function buildUserContext(userId: string): Promise<UserContext | nu
   const profile = await getProfile(userId);
   if (!profile) return null;
 
-  const [latestLab, latestPlan, meals, weights] = await Promise.all([
+  const tz = userTimeZone(profile);
+  const today = localDate(new Date(), tz);
+  const [latestLab, latestPlan, recentMeals, weights] = await Promise.all([
     db.labReport.findFirst({ where: { userId, confirmed: true }, orderBy: { createdAt: "desc" } }),
     db.mealPlan.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } }),
-    db.meal.findMany({ where: { userId, eatenAt: { gte: startOfToday() } }, orderBy: { eatenAt: "asc" } }),
+    // Last ~36 h, then filtered to "today" in the user's own time zone.
+    db.meal.findMany({ where: { userId, eatenAt: { gte: new Date(new Date().getTime() - 36 * 3600 * 1000) } }, orderBy: { eatenAt: "asc" } }),
     db.weightEntry.findMany({ where: { userId }, orderBy: { date: "desc" }, take: 30 }),
   ]);
+
+  const meals = recentMeals.filter((m) => localDate(m.eatenAt, tz) === today);
 
   // Use the latest logged weight if there is one.
   const currentWeight = weights[0]?.weightKg ?? profile.weightKg;

@@ -31,3 +31,6 @@ export const PencilIcon = () => (
 export const PlugIcon = () => (
   <svg {...base} aria-hidden><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" /></svg>
 );
+export const TrophyIcon = () => (
+  <svg {...base} aria-hidden><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6v4H9z" /></svg>
+);

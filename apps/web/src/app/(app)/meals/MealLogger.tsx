@@ -19,13 +19,16 @@ const SLOT_LABEL: Record<MealSlot, string> = { breakfast: "Breakfast", lunch: "L
 
 type Step = "choose" | "details" | "review";
 
-export function MealLogger() {
+export function MealLogger({ initialSlot }: { initialSlot?: string }) {
   const router = useRouter();
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<Step>("choose");
-  const [slot, setSlot] = useState<MealSlot>(defaultSlot);
+  const [slot, setSlot] = useState<MealSlot>(() => {
+    const parsed = MealSlot.safeParse(initialSlot);
+    return parsed.success ? parsed.data : defaultSlot();
+  });
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [hint, setHint] = useState("");
