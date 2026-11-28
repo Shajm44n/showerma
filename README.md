@@ -17,15 +17,17 @@
 | **Companion** | A streaming chat that knows your profile, labs, plan and what you ate today. It suggests swaps, offers encouragement and checks in on you. |
 | Workouts, Recipes | Placeholders for the next iterations. |
 
-Without an API key everything runs in **demo mode** with a built-in mock AI. Add `ANTHROPIC_API_KEY` and the four AI tasks (lab extraction, meal estimate, plan, companion) use Claude.
+The four AI tasks (reading blood reports, estimating meals, creating plans, the companion chat) use **free [OpenRouter](https://openrouter.ai) models** when `OPENROUTER_API_KEY` is set. They try a priority list of free models and fall back to `openrouter/free`. Without a key everything runs in **demo mode** with a built-in mock AI. Claude is also supported (`ANTHROPIC_API_KEY`).
+
+**Deploy:** see [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md) (Vercel and Neon Postgres, both on free tiers, plus an optional passcode).
 
 ## Repository layout
 
 ```
-apps/web/          Next.js 16 web app (App Router, Tailwind 4, Prisma + SQLite)
+apps/web/          Next.js 16 web app (App Router, Tailwind 4, Prisma + PostgreSQL)
   src/app/(app)/   pages: onboarding, dashboard, health, plan, meals, companion
   src/app/api/     JSON API (also the future backend for the mobile apps)
-  src/lib/ai/      AIProvider interface, mock provider, Claude provider
+  src/lib/ai/      AIProvider interface: OpenRouter (free models), Claude, offline mock
   src/lib/context.ts  builds the per-user context fed to every AI call
   prisma/          schema + migrations
 packages/core/     platform-agnostic TypeScript: zod schemas, body math, lab rules,
@@ -40,18 +42,32 @@ Requires Node 22+ and pnpm 10.
 
 ```bash
 pnpm install
+```
+
+```bash
 cp apps/web/.env.example apps/web/.env
-pnpm --filter web exec prisma migrate deploy
-pnpm --filter web exec prisma generate
+```
+
+Start a local Postgres with no install needed (Prisma Dev). Copy the `postgres://` URL it prints into `DATABASE_URL` in `apps/web/.env`:
+
+```bash
+pnpm --filter web db:local
+```
+
+```bash
+pnpm --filter web db:deploy
+```
+
+```bash
 pnpm dev
 ```
 
-Open http://localhost:3000. To use Claude, set `ANTHROPIC_API_KEY` in `apps/web/.env`.
+Open http://localhost:3000. For real AI, put a free key from https://openrouter.ai/keys into `OPENROUTER_API_KEY` in `apps/web/.env`.
 
 Useful commands:
 
 ```bash
-pnpm test        # core unit tests
+pnpm test        # unit tests (core maths, OpenRouter client)
 pnpm typecheck
 pnpm lint
 pnpm build
@@ -61,11 +77,11 @@ pnpm build
 
 1. **Validate the idea on the web** (this repo, now).
 2. Real authentication and per-user data access. Health data needs it before any deployment; today a single demo user is used (`apps/web/src/lib/user.ts`).
-3. Hosted Postgres, encrypted file storage for reports and photos, data export/delete.
+3. Encrypted file storage for reports and photos (e.g. Vercel Blob), data export/delete.
 4. **Native iOS and Android** with Expo / React Native in `apps/mobile`, reusing `@fiteat/core` and the `/api` routes.
 5. Workouts (activity-adjusted targets), recipes, reminders and push nudges from the companion, progress insights.
 6. Clinical review of lab thresholds and guidance in `packages/core/src/labs.ts`.
 
 ## Privacy
 
-Uploaded reports and photos are stored under `apps/web/uploads/` and the database in `apps/web/dev.db`. Both are git-ignored. Never commit real health data.
+Locally, uploaded reports and photos are stored under `apps/web/uploads/` (git-ignored); on Vercel they are not stored. Never commit real health data.

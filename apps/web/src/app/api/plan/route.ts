@@ -22,3 +22,6 @@ export const POST = route(async (req: Request) => {
   });
   return NextResponse.json({ id: saved.id, plan, issues });
 });
+
+/** AI calls on free models can be slow (Vercel allows up to 300 s). */
+export const maxDuration = 300;

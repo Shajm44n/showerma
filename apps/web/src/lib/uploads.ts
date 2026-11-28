@@ -10,9 +10,17 @@ export const REPORT_TYPES = [...IMAGE_TYPES, "application/pdf"] as const;
 
 export type UploadType = (typeof REPORT_TYPES)[number];
 
+/**
+ * Whether uploaded files are kept on disk. Off on Vercel (no persistent disk): files are
+ * only used for the AI request and then discarded. Override with STORE_UPLOADS=true|false.
+ */
+export const STORE_UPLOADS = process.env.STORE_UPLOADS
+  ? process.env.STORE_UPLOADS === "true"
+  : !process.env.VERCEL;
+
 export interface StoredUpload {
-  /** Path relative to UPLOAD_DIR. */
-  relPath: string;
+  /** Path relative to UPLOAD_DIR, or null when uploads are not stored. */
+  relPath: string | null;
   mediaType: UploadType;
   base64: string;
 }
@@ -27,7 +35,7 @@ const EXT: Record<UploadType, string> = {
 
 export class UploadError extends Error {}
 
-/** Validates and stores an uploaded file under UPLOAD_DIR/<kind>/. */
+/** Validates an uploaded file and (when STORE_UPLOADS) stores it under UPLOAD_DIR/<kind>/. */
 export async function saveUpload(
   file: File,
   kind: "labs" | "meals",
@@ -39,10 +47,12 @@ export async function saveUpload(
   if (file.size > MAX_UPLOAD_BYTES) throw new UploadError("File is larger than 10 MB.");
   const mediaType = file.type as UploadType;
   const buf = Buffer.from(await file.arrayBuffer());
+  const base64 = buf.toString("base64");
+  if (!STORE_UPLOADS) return { relPath: null, mediaType, base64 };
   const relPath = path.join(kind, `${randomUUID()}.${EXT[mediaType]}`);
   await mkdir(path.join(UPLOAD_DIR, kind), { recursive: true });
   await writeFile(path.join(UPLOAD_DIR, relPath), buf);
-  return { relPath, mediaType, base64: buf.toString("base64") };
+  return { relPath, mediaType, base64 };
 }
 
 /** Reads a stored upload; refuses paths that escape UPLOAD_DIR. */

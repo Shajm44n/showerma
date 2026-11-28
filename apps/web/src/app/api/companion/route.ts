@@ -40,3 +40,6 @@ export const POST = route(async (req: Request) => {
   });
   return new Response(stream, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 });
+
+/** AI calls on free models can be slow (Vercel allows up to 300 s). */
+export const maxDuration = 300;

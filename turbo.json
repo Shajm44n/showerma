@@ -2,9 +2,17 @@
   "$schema": "https://turbo.build/schema.json",
   "globalPassThroughEnv": [
     "DATABASE_URL",
+    "DATABASE_URL_UNPOOLED",
+    "OPENROUTER_API_KEY",
+    "OPENROUTER_BASE_URL",
+    "OPENROUTER_VISION_MODELS",
+    "OPENROUTER_TEXT_MODELS",
     "ANTHROPIC_API_KEY",
     "FITEAT_AI",
-    "UPLOAD_DIR"
+    "APP_PASSCODE",
+    "STORE_UPLOADS",
+    "UPLOAD_DIR",
+    "VERCEL"
   ],
   "tasks": {
     "build": {

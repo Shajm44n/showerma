@@ -82,7 +82,7 @@ export const mockProvider: AIProvider = {
     return {
       title: hint?.trim() || "Rice, sambar and vegetable thoran",
       confidence: "medium",
-      notes: "Mock estimate. Set ANTHROPIC_API_KEY to analyse the actual photo.",
+      notes: "Mock estimate. Set OPENROUTER_API_KEY to analyse the actual photo.",
       items: [
         { name: "Steamed rice", portion: "1 cup (160 g)", calories: 205, proteinG: 4, carbsG: 45, fatG: 0.4, fiberG: 0.6 },
         { name: "Sambar", portion: "1 cup", calories: 140, proteinG: 7, carbsG: 20, fatG: 4, fiberG: 5 },
@@ -96,7 +96,7 @@ export const mockProvider: AIProvider = {
     const lowGi = ctx.labs?.constraints.includes("low_gi");
     const why = lowGi ? "Low-GI, high-fibre option that fits your blood sugar results." : "Balanced, regional option within your calorie target.";
     return {
-      notes: `Mock ${ctx.profile.region || ctx.profile.country} plan at ${ctx.macros.calories} kcal/day. Set ANTHROPIC_API_KEY for a personalised AI plan.`,
+      notes: `Mock ${ctx.profile.region || ctx.profile.country} plan at ${ctx.macros.calories} kcal/day. Set OPENROUTER_API_KEY for a personalised AI plan.`,
       days: days.map((day, i) => ({
         day,
         meals: (Object.keys(SLOT_SHARE) as MealSlot[]).map((slot) =>
@@ -116,7 +116,7 @@ export const mockProvider: AIProvider = {
       (ctx.labs?.constraints.includes("low_gi")
         ? "Since your sugar markers are a bit high, a fibre-rich snack like sprouts chaat is a good pick. "
         : "A protein-rich snack like roasted chana keeps you full. ") +
-      "Set ANTHROPIC_API_KEY to chat with the real companion.";
+      "Set OPENROUTER_API_KEY to chat with the real companion.";
     return streamText(text);
   },
 };

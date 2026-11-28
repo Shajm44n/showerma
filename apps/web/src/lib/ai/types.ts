@@ -16,7 +16,7 @@ export interface ChatTurn {
  * schemas and checked by deterministic rules before they reach the user.
  */
 export interface AIProvider {
-  readonly name: "mock" | "claude";
+  readonly name: "mock" | "claude" | "openrouter";
   extractLabReport(file: FileInput): Promise<LabReport>;
   estimateMeal(photo: FileInput, hint: string | undefined, ctx: UserContext | null): Promise<MealEstimate>;
   generatePlan(ctx: UserContext, request?: string): Promise<MealPlan>;

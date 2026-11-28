@@ -1,13 +1,26 @@
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-function createClient() {
-  const adapter = new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? "file:./dev.db" });
-  return new PrismaClient({ adapter });
+function getClient(): PrismaClient {
+  if (!globalForPrisma.prisma) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) throw new Error("DATABASE_URL is not set");
+    // One client per process (also survives hot reload in development).
+    globalForPrisma.prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  }
+  return globalForPrisma.prisma;
 }
 
-/** Single Prisma client per process (avoids exhausting connections during hot reload). */
-export const db = globalForPrisma.prisma ?? createClient();
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
+/**
+ * Prisma client, created lazily on first use so that `next build` works without a
+ * database (e.g. in CI, or on Vercel before a database is attached).
+ */
+export const db = new Proxy({} as PrismaClient, {
+  get(_target, prop) {
+    const client = getClient();
+    const value = Reflect.get(client, prop, client);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
