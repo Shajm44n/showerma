@@ -24,7 +24,7 @@ const SECONDARY = [
   { href: "/family", key: "nav.family", Icon: FamilyIcon, phone: true },
   { href: "/groups", key: "nav.groups", Icon: UsersIcon, phone: false },
   { href: "/connect", key: "nav.connect", Icon: PlugIcon, phone: false },
-  { href: "/onboarding", key: "nav.profile", Icon: UserIcon, phone: true },
+  { href: "/onboarding", key: "nav.profile", Icon: UserIcon, phone: false },
 ] as const;
 
 export function Nav({ labels = {} }: { labels?: NavLabels }) {
@@ -34,7 +34,7 @@ export function Nav({ labels = {} }: { labels?: NavLabels }) {
     <>
       {/* Desktop / tablet */}
       <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
-        {[...TABS, ...SECONDARY].map((l) => (
+        {[...TABS, ...SECONDARY.filter((l) => l.href !== "/onboarding")].map((l) => (
           <Link
             key={l.href}
             href={l.href}

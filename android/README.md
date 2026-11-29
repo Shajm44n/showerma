@@ -31,10 +31,19 @@ Find it in Vercel → project → **Settings → Domains**. Don't use a per-depl
 
 ```bash
 cd android
-./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk   (install on a phone to test)
-./gradlew bundleRelease        # app/build/outputs/bundle/release/app-release.aab (upload to Play)
-./gradlew lintDebug            # Android lint (must be clean)
+./gradlew assembleFiteatDebug  # app/build/outputs/apk/fiteat/debug/app-fiteat-debug.apk (install on a phone to test)
+./gradlew bundleFiteatRelease  # app/build/outputs/bundle/fiteatRelease/app-fiteat-release.aab (upload to Play)
+./gradlew assembleAdminRelease # app/build/outputs/apk/admin/release/app-admin-release.apk (FitEat Admin, for the team)
+./gradlew lintFiteatDebug      # Android lint (must be clean)
 ```
+
+The project builds two apps:
+- **FitEat** (`app.fiteat`) opens `fiteat.host`.
+- **FitEat Admin** (`app.fiteat.admin`, dark icon) opens `fiteat.adminHost`. That is the admin site from `apps/admin`, deployed as its own Vercel project.
+
+The admin app is for the team only; share its APK directly and don't publish it on Play. For it to open full-screen, set these environment variables on the admin Vercel project:
+- `ANDROID_CERT_SHA256`: the SHA-256 fingerprint of the key that signed the admin APK.
+- `ANDROID_PACKAGE_NAME`: `app.fiteat.admin`, unless you change it.
 
 You can override any setting on the command line, for example `./gradlew assembleDebug -Pfiteat.host=fiteat.in -Pfiteat.versionCode=2`.
 
@@ -54,7 +63,7 @@ Use **Play App Signing**: Google keeps the real app-signing key, and you sign up
    ```bash
    export FITEAT_KEYSTORE=/secure/path/fiteat-upload.jks
    export FITEAT_KEYSTORE_PASSWORD=...  FITEAT_KEY_ALIAS=fiteat-upload  FITEAT_KEY_PASSWORD=...
-   ./gradlew bundleRelease
+   ./gradlew bundleFiteatRelease
    ```
 
 3. Never commit `*.jks` or `*.keystore` files (they're in `.gitignore`).

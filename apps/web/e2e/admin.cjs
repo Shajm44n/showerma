@@ -72,6 +72,10 @@ async function newUser(b, name, email = `${name.toLowerCase()}${Date.now()}@exam
   await a.goto(ADMIN + '/', { waitUntil: 'networkidle' });
   check('admin redirects to sign in', a.url().endsWith('/login'));
   const direct = await fetch(ADMIN + '/text', { redirect: 'manual' });
+  const man = await (await fetch(ADMIN + '/manifest.webmanifest')).json();
+  const icon = await fetch(ADMIN + '/icons/icon-192.png');
+  const links = await fetch(ADMIN + '/.well-known/assetlinks.json');
+  check('admin is installable (manifest, icon, asset links)', man.name === 'FitEat Admin' && icon.ok && links.ok && Array.isArray(await links.json()));
   check('pages are closed without a session', direct.status >= 300 && direct.status < 400, String(direct.status));
   await a.fill('input[name=email]', 'meera@example.com'); await a.fill('input[name=password]', 'track pass 11'); await a.click('button:has-text("Sign in")');
   await a.waitForLoadState('networkidle');

@@ -19,9 +19,8 @@ export default async function OnboardingPage() {
           ? "Update your details any time. Your targets and plan adjust automatically."
           : "3 quick steps so FitEat can set a safe calorie target and plan food you'll enjoy, within your budget."}
       </p>
-      <OnboardingForm initial={profile} />
       {profile && (
-        <section className="card mt-6 flex flex-wrap items-center justify-between gap-3">
+        <section className="card mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-xs uppercase tracking-wide text-stone-500">Signed in as</div>
             <div className="truncate font-medium">{user?.email}</div>
@@ -29,6 +28,7 @@ export default async function OnboardingPage() {
           <LogoutButton />
         </section>
       )}
+      <OnboardingForm initial={profile} />
       {profile && (
         <nav className="card mt-4 grid gap-2 sm:grid-cols-3" aria-label="More">
           <Link href="/groups" className="btn-secondary">

@@ -24,6 +24,11 @@ It reads the same Postgres database as the FitEat app (`apps/web`). The FitEat a
 - **Disclosure.** The privacy notice (version 2026-11-29) describes this.
 - **Access.** Only allowlisted admins can sign in, and what they view is audited.
 
+## On a phone
+
+- **Android:** install the FitEat Admin APK. It is built from `android/` with `./gradlew assembleAdminRelease`.
+- **iPhone or Android:** open the admin site in the browser and choose **Add to Home Screen**.
+
 ## Run locally
 
 ```bash
@@ -39,12 +44,14 @@ Open http://localhost:3300 and sign in with your FitEat account. Its email must 
 ## Deploy on Vercel (a second project)
 
 1. In Vercel, choose **Add New → Project** and import the same Git repository.
-2. Set **Root Directory** to `apps/admin`. The framework is Next.js, and the default build command works.
-3. Set these environment variables:
+2. Name the project **`showerma-admin`**. The FitEat Admin Android app opens `https://showerma-admin.vercel.app`; if you choose another name, change `fiteat.adminHost` in `android/gradle.properties` and rebuild it.
+3. Set **Root Directory** to `apps/admin`. The framework is Next.js, and the default build command works.
+4. Set these environment variables:
    - `DATABASE_URL`: the same database as FitEat. A read-only role is better (see below).
    - `ADMIN_EMAILS`: comma-separated emails of FitEat accounts that may sign in.
    - `ADMIN_SECRET`: at least 32 random characters, for example from `openssl rand -hex 32`.
-4. Deploy. Keep the URL private. Pages are marked `noindex`, and every page requires sign-in.
+   - Optional, for the Android app to open full-screen: `ANDROID_CERT_SHA256`, the fingerprint of the key that signed the admin APK.
+5. Deploy. Keep the URL private. Pages are marked `noindex`, and every page requires sign-in.
 
 ### A read-only database role (recommended)
 

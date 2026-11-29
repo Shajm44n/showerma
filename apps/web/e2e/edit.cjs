@@ -137,6 +137,15 @@ async function newUser(b, name) {
   // Look of other screens
   for (const [path, name] of [['/plan', '05-plan'], ['/companion', '06-coach'], ['/progress', '07-progress']]) { await go(a, path); await shot(a, name); await noScroll(a, path); }
 
+  // 8. Log out from the account menu, on any screen
+  await go(a, '/progress');
+  await a.tap('[data-testid=account-menu]');
+  check('account menu: profile, privacy, log out', await a.isVisible('[role=menu] >> text=Profile') && await a.isVisible('[role=menu] >> text=Privacy') && await a.isVisible('[data-testid=menu-logout]'));
+  await shot(a, '09-account-menu');
+  await a.tap('[data-testid=menu-logout]'); await a.waitForURL('**/login');
+  await a.goto(BASE + '/dashboard', { waitUntil: 'networkidle' });
+  check('logged out (dashboard needs login again)', a.url().includes('/login'));
+
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   await b.close();
   console.log(r.join('\n')); console.log(`\n${r.filter((x) => x.startsWith('PASS')).length}/${r.length} passed`);

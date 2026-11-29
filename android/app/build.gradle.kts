@@ -3,33 +3,56 @@ plugins {
 }
 
 fun prop(name: String): String = providers.gradleProperty(name).get()
-val host = prop("fiteat.host").trim().removePrefix("https://").removeSuffix("/")
-if (host.isEmpty() || host.contains("/")) {
-    throw GradleException("Set fiteat.host in android/gradle.properties (or -Pfiteat.host=...) to FitEat's production domain, e.g. fiteat.in")
+fun hostOf(name: String): String {
+    val h = prop(name).trim().removePrefix("https://").removeSuffix("/")
+    if (h.isEmpty() || h.contains("/")) {
+        throw GradleException("Set $name in android/gradle.properties (or -P$name=...) to the production domain, e.g. fiteat.in")
+    }
+    // Vercel per-deployment URLs (project-<9 chars>-team.vercel.app) are frozen snapshots and usually login-protected.
+    if (Regex("^[a-z0-9-]+-[a-z0-9]{9}-[a-z0-9-]+\\.vercel\\.app$").matches(h)) {
+        throw GradleException("'$h' is a single Vercel deployment, not the production domain. Use the domain from Vercel > Settings > Domains.")
+    }
+    return h
 }
-// Vercel per-deployment URLs (project-<9 chars>-team.vercel.app) are frozen snapshots and usually login-protected.
-if (Regex("^[a-z0-9-]+-[a-z0-9]{9}-[a-z0-9-]+\\.vercel\\.app$").matches(host)) {
-    throw GradleException("'$host' is a single Vercel deployment, not the production domain. Use the domain from Vercel > Settings > Domains.")
-}
-val launchUrl = "https://$host${prop("fiteat.startPath")}"
 // Digital Asset Links statement: this app may open https://<host> full-screen.
-val assetStatements = """[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://$host\" } }]"""
+fun assetStatements(host: String) =
+    """[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://$host\" } }]"""
 
 android {
     namespace = "app.fiteat.twa"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = prop("fiteat.applicationId")
         minSdk = 24
         targetSdk = 36
         versionCode = prop("fiteat.versionCode").toInt()
         versionName = prop("fiteat.versionName")
 
-        manifestPlaceholders["hostName"] = host
-        resValue("string", "launch_url", launchUrl)
-        resValue("string", "asset_statements", assetStatements)
-        resValue("string", "provider_authority", "${prop("fiteat.applicationId")}.fileprovider")
+    }
+
+    // Two apps from one project: FitEat for everyone, and FitEat Admin for the team.
+    flavorDimensions += "app"
+    productFlavors {
+        create("fiteat") {
+            dimension = "app"
+            val host = hostOf("fiteat.host")
+            applicationId = prop("fiteat.applicationId")
+            manifestPlaceholders["hostName"] = host
+            resValue("string", "launch_url", "https://$host${prop("fiteat.startPath")}")
+            resValue("string", "asset_statements", assetStatements(host))
+            resValue("string", "provider_authority", "${prop("fiteat.applicationId")}.fileprovider")
+        }
+        create("admin") {
+            dimension = "app"
+            val host = hostOf("fiteat.adminHost")
+            applicationId = prop("fiteat.adminApplicationId")
+            versionCode = prop("fiteat.adminVersionCode").toInt()
+            versionName = prop("fiteat.adminVersionName")
+            manifestPlaceholders["hostName"] = host
+            resValue("string", "launch_url", "https://$host/")
+            resValue("string", "asset_statements", assetStatements(host))
+            resValue("string", "provider_authority", "${prop("fiteat.adminApplicationId")}.fileprovider")
+        }
     }
 
     signingConfigs {

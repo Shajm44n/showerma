@@ -6,9 +6,10 @@ import { currentUserId } from "@/lib/auth";
 import { strings, type MsgKey } from "@/lib/i18n";
 import { getProfile } from "@/lib/user";
 import { LogoMark } from "@/components/Icons";
+import { AccountMenu } from "@/components/AccountMenu";
 import { UsageTracker } from "@/components/UsageTracker";
 
-const NAV_KEYS: MsgKey[] = ["nav.today", "nav.plan", "nav.log", "nav.progress", "nav.coach", "nav.cook", "nav.calendar", "nav.order", "nav.health", "nav.family", "nav.groups", "nav.connect", "nav.profile"];
+const NAV_KEYS: MsgKey[] = ["nav.today", "nav.plan", "nav.log", "nav.progress", "nav.coach", "nav.cook", "nav.calendar", "nav.order", "nav.health", "nav.family", "nav.groups", "nav.connect", "nav.profile", "nav.account", "nav.logout", "nav.privacy"];
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <LogoMark size={28} />
           <span className="text-stone-900">FitEat</span>
         </Link>
-        <Nav labels={labels} />
+        <div className="flex items-center gap-1">
+          <Nav labels={labels} />
+          {userId && <AccountMenu labels={labels} />}
+        </div>
       </header>
       <main className="flex-1 pt-4 pb-28 sm:pt-0 sm:pb-10">{children}</main>
       <footer className="mb-24 border-t border-stone-200 py-4 sm:mb-0">

@@ -3,8 +3,13 @@ import Link from "next/link";
 import { currentAdmin } from "@/lib/auth";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "FitEat Admin", robots: { index: false, follow: false } };
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const metadata: Metadata = {
+  title: "FitEat Admin",
+  robots: { index: false, follow: false },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "FitEat Admin", statusBarStyle: "default" },
+};
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1d2939" };
 export const dynamic = "force-dynamic";
 
 const NAV = [
