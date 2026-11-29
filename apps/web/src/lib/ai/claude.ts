@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import {
+  FoodAdviceSchema,
+  type FoodAdvice,
   GroceryListSchema,
   RecipeSchema,
   type Recipe,
@@ -15,6 +17,7 @@ import {
 import { z } from "zod";
 import type { UserContext } from "../context";
 import {
+  AiFoodAdvice,
   AiGroceryChoice,
   AiGroceryList,
   AiRecipe,
@@ -22,6 +25,8 @@ import {
   AiMealEstimate,
   AiMealPlan,
   companionSystem,
+  ADVICE_SYSTEM,
+  adviceUser,
   GROCERY_CHOICE_SYSTEM,
   GROCERY_SYSTEM,
   groceryChoiceUser,
@@ -128,6 +133,16 @@ export const claudeProvider: AIProvider = {
       maxTokens: 16000,
     });
     return GroceryListSchema.parse(out);
+  },
+
+  async adviseFromImages(ctx, images, req): Promise<FoodAdvice> {
+    const out = await parse(AiFoodAdvice, {
+      system: ADVICE_SYSTEM,
+      content: [...images.map(fileBlock), { type: "text", text: adviceUser(ctx, req.slot, req.question) }],
+      effort: "medium",
+      maxTokens: 12000,
+    });
+    return FoodAdviceSchema.parse(out);
   },
 
   async chooseGroceryProducts(ctx, items) {

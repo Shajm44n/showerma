@@ -1,4 +1,5 @@
 import { allowanceFor, formatMoney } from "@fiteat/core";
+import Link from "next/link";
 import { AiNotice } from "@/components/AiNotice";
 import { nextMealSlot } from "@/lib/context";
 import { db } from "@/lib/db";
@@ -29,6 +30,9 @@ export default async function CompanionPage({ searchParams }: { searchParams: Pr
         <p className="text-sm text-stone-600">Straight answers on what to eat, where to get it and what it costs. Talk or type.</p>
       </div>
       <AiNotice compact />
+      <Link href="/ask" className="flex items-center gap-2 rounded-2xl bg-white p-3 text-sm font-semibold shadow-sm ring-1 ring-stone-200" data-testid="coach-ask">
+        📷 Looking at a menu? Show me a photo or screenshot and I&apos;ll pick for you ›
+      </Link>
       <Chat
         name={ctx.profile.name}
         initial={messages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content }))}

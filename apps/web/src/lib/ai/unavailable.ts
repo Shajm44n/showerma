@@ -13,6 +13,7 @@ export const unavailableProvider: AIProvider = {
   generatePlan: fail,
   groceryList: fail,
   chooseGroceryProducts: fail,
+  adviseFromImages: fail,
   recipe: fail,
   suggestDelivery: fail,
   async *companionReply() {

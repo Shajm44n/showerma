@@ -1,4 +1,6 @@
 import {
+  FoodAdviceSchema,
+  type FoodAdvice,
   GroceryListSchema,
   RecipeSchema,
   type Recipe,
@@ -17,6 +19,7 @@ import { z } from "zod";
 import type { UserContext } from "../context";
 import {
   AiDeliveryResult,
+  AiFoodAdvice,
   AiGroceryChoice,
   AiGroceryList,
   AiRecipe,
@@ -24,6 +27,8 @@ import {
   AiMealEstimate,
   AiMealPlan,
   companionSystem,
+  ADVICE_SYSTEM,
+  adviceUser,
   GROCERY_CHOICE_SYSTEM,
   GROCERY_SYSTEM,
   groceryChoiceUser,
@@ -294,6 +299,16 @@ export const openRouterProvider: AIProvider = {
       maxOutputTokens: 8000,
     });
     return GroceryListSchema.parse(out);
+  },
+
+  async adviseFromImages(ctx, images, req): Promise<FoodAdvice> {
+    const out = await structured(AiFoodAdvice, "food_advice", {
+      system: ADVICE_SYSTEM,
+      parts: [{ type: "input_text", text: adviceUser(ctx, req.slot, req.question) }, ...images.map(filePart)],
+      models: openRouterConfig().visionModels,
+      maxOutputTokens: 6000,
+    });
+    return FoodAdviceSchema.parse(out);
   },
 
   async chooseGroceryProducts(ctx, items) {

@@ -141,6 +141,20 @@ Related: [technical_plan.md](technical_plan.md) · [business_plan.md](business_p
 | FAM-03 | Invite reuse / cheer non-followed user | Rejected (400 / 403) | features |
 | FAM-04 | Cheers | Appear on Today; dismissible | features |
 
+## 8b. Help me pick (photos of menus, food, screenshots)
+
+| ID | Case | Expected | Auto |
+| --- | --- | --- | --- |
+| ASK-01 | Entry points | "Help me pick" on Today, Log, Order food and Coach | ask |
+| ASK-02 | Add photos | Camera or gallery/screenshots; previews; remove; max 4 | ask |
+| ASK-03 | Large phone photo | Shrunk on the phone before upload (2.3 MB → ~0.6 MB in test) | ask |
+| ASK-04 | Result | One pick for the chosen meal with that meal's kcal/₹ share; options ranked best first with kcal, protein, price, tweaks | ask |
+| ASK-05 | Allergy | Dish with the user's allergen is never the pick; marked "Skip" with a warning | ask (+ core unit) |
+| ASK-06 | Too big / over budget | Flagged "Too big for this meal" / "Over this meal's budget" | ask (+ core unit) |
+| ASK-07 | Log the pick | Logged under the chosen meal; "Adjust it" opens the editor | ask |
+| ASK-08 | Bad input | No photos or non-images rejected (400) | ask |
+| ASK-09 | Real AI reading of menus/screenshots | Dishes and prices read correctly from real photos | **Manual with real AI** |
+
 ## 9. Production readiness and content
 
 | ID | Case | Expected | Auto |

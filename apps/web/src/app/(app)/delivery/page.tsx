@@ -80,6 +80,17 @@ export default async function DeliveryPage({
         <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-700">Connected to {DELIVERY_PROVIDERS.swiggy.name}.</p>
       )}
 
+      <Link href={`/ask?slot=${mealSlot}`} className="card flex items-center gap-3" data-testid="delivery-ask">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-orange-400 text-2xl" aria-hidden>
+          🤔
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Already browsing Swiggy or Zomato?</span>
+          <span className="block text-sm text-stone-600">Screenshot the menu and I&apos;ll pick what fits this meal.</span>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
       <section className="card space-y-3">
         <h2 className="text-lg font-semibold">Find it on Zomato with Claude</h2>
         <AskClaude prompt={deliveryPrompt(ctx, mealSlot, "Zomato", craving)} />

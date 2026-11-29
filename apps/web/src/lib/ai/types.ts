@@ -1,4 +1,4 @@
-import type { DeliveryResult, GroceryList, LabReport, MealEstimate, MealPlan, PlannedMeal, Recipe } from "@fiteat/core";
+import type { DeliveryResult, FoodAdvice, GroceryList, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal, Recipe } from "@fiteat/core";
 import type { DeliveryTools } from "../delivery/client";
 import type { GroceryChoiceInput } from "./prompts";
 import type { UserContext } from "../context";
@@ -27,6 +27,8 @@ export interface AIProvider {
   groceryList(ctx: UserContext, plan: MealPlan): Promise<GroceryList>;
   /** Picks the best store product (and pack count) for each grocery item from search results. */
   chooseGroceryProducts(ctx: UserContext, items: GroceryChoiceInput[]): Promise<GroceryChoice[]>;
+  /** Reads photos of menus, food or delivery-app screenshots and rates the dishes for this meal. */
+  adviseFromImages(ctx: UserContext, images: FileInput[], req: { slot: MealSlot; question?: string }): Promise<FoodAdvice>;
   /** A healthy home recipe for a planned dish, one serving = the planned portion. */
   recipe(ctx: UserContext, meal: RecipeRequest): Promise<Recipe>;
   /** Streams the companion's reply as text chunks. */

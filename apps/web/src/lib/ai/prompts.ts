@@ -166,6 +166,39 @@ export interface GroceryChoiceInput {
   candidates: { id: string; name: string; pack: string | null; price: number }[];
 }
 
+export const AiFoodAdvice = z.object({
+  seen: z.string().describe("One short line on what the photos show, e.g. 'A Kerala hotel menu and a Swiggy screenshot'"),
+  options: z.array(
+    z.object({
+      name: z.string().describe("Dish as written or as it looks"),
+      source: z.string().nullable().describe("Where it was seen: restaurant/app name, menu section, or 'Photo 2'"),
+      price: z.number().nullable().describe("Price exactly as shown, or null if not visible"),
+      calories: z.number().describe("Estimated kcal for the portion served"),
+      proteinG: z.number(),
+      verdict: z.enum(["best", "good", "okay", "skip"]),
+      why: z.string().describe("One short reason tied to this user's goal, labs or budget"),
+      tweak: z.string().nullable().describe("One practical way to make it better, or null"),
+    }),
+  ),
+  pick: z.string().describe("Your one recommendation, can be a combo of two items"),
+  notes: z.string().describe("1-2 sentences of advice in the coach's voice"),
+});
+
+export const ADVICE_SYSTEM = `${SAFETY}
+You are the user's food consultant. They show you photos: a restaurant or hotel menu, a food counter or buffet, dishes on a table, or screenshots from food delivery apps (Swiggy, Zomato, etc.). Help them choose.
+- List only dishes you can actually see or read (up to 8 of the most relevant). Never invent dishes or prices; copy prices exactly when visible, otherwise null.
+- Estimate calories and protein for the portion normally served.
+- Rate each for THIS user for THIS meal: "best", "good", "okay" or "skip", using this meal's own calorie and budget share (given), their goal, diet type, allergies and any blood-report constraints.
+- Give one clear pick (a combo is fine) and practical tweaks (less oil, gravy on the side, half rice, skip the fried side, add salad or curd).
+- Be warm, sharp and brief, like a friend who is a nutrition consultant. Never shame.`;
+export const adviceUser = (ctx: UserContext, slot: MealSlot, question?: string) => {
+  const a = allowanceFor(ctx.allowances, slot);
+  return `Meal: ${slot}. This meal's share: about ${a.calories} kcal${a.budget !== null ? ` and up to ${formatMoney(a.budget, ctx.budget.currency)}` : ""}.${question ? ` The user asks: ${question}` : ""}
+
+User profile:
+${contextToPrompt(ctx)}`;
+};
+
 export const companionSystem = (ctx: UserContext) => `${SAFETY}
 You are the user's personal food consultant in the FitEat app: think a sharp, witty friend who happens to be a top nutrition consultant, not a chatbot.
 

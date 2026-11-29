@@ -1,6 +1,6 @@
 import { allowanceFor } from "@fiteat/core";
 import { nextMealSlot } from "../context";
-import type { DeliveryResult, GroceryList, Recipe, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
+import type { DeliveryResult, FoodAdvice, GroceryList, Recipe, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
 import type { UserContext } from "../context";
 import type { GroceryChoiceInput } from "./prompts";
 import type { AIProvider, ChatTurn, FileInput, GroceryChoice, RecipeRequest } from "./types";
@@ -153,6 +153,22 @@ export const mockProvider: AIProvider = {
       items,
       totalEstimatedCost: items.reduce((s, i) => s + (i.estimatedCost ?? 0), 0),
       tips: ["Sample list (demo).", "Sardines are among the cheapest sources of protein and omega-3.", "Buy vegetables from the weekly market for lower prices."],
+    };
+  },
+
+  async adviseFromImages(ctx: UserContext, images: FileInput[], req: { slot: MealSlot; question?: string }): Promise<FoodAdvice> {
+    const a = allowanceFor(ctx.allowances, req.slot);
+    const cap = a.budget ?? 250;
+    return {
+      seen: `Sample reading of ${images.length} photo${images.length === 1 ? "" : "s"} (demo).`,
+      pick: "Fish curry meals with red rice, gravy on the side",
+      notes: `For this ${req.slot} you have about ${a.calories} kcal${a.budget !== null ? ` and ₹${a.budget}` : ""}. The fish meals give you the most protein for the money.${req.question ? ` (You asked: ${req.question})` : ""}`,
+      options: [
+        { name: "Fish curry meals (red rice)", source: "Photo 1", price: Math.round(cap * 0.7), calories: Math.round(a.calories * 0.95), proteinG: 32, verdict: "best", why: "Protein from fish, fibre from red rice, fits this meal.", tweak: "Take one serving of rice and skip the papadam." },
+        { name: "Appam (2) with veg stew", source: "Photo 1", price: Math.round(cap * 0.5), calories: Math.round(a.calories * 0.8), proteinG: 9, verdict: "good", why: "Light and within budget, but low in protein.", tweak: "Add an egg roast for protein." },
+        { name: "Peanut chaat", source: images.length > 1 ? "Photo 2" : "Photo 1", price: 60, calories: 320, proteinG: 12, verdict: "good", why: "Crunchy, filling snack.", tweak: null },
+        { name: "Chicken biryani", source: images.length > 1 ? "Photo 2" : "Photo 1", price: Math.round(cap * 1.4), calories: Math.round(a.calories * 1.8), proteinG: 30, verdict: "skip", why: "Nearly double this meal's share and over budget.", tweak: "If you must, share it and add raita." },
+      ],
     };
   },
 

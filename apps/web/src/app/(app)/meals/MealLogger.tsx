@@ -2,6 +2,7 @@
 
 import { addDaysTo, dayIn, MealSlot, type FoodItem, type MealEstimate, type SlotAllowance } from "@fiteat/core";
 import { MealEditor } from "@/components/MealEditor";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { CameraIcon, ImageIcon, MicIcon, PencilIcon } from "@/components/Icons";
@@ -207,6 +208,9 @@ export function MealLogger({
             <BigChoice icon={<ImageIcon />} title={L["log.fromGallery"]} sub={L["log.pickPhoto"]} onClick={() => galleryInput.current?.click()} />
             <BigChoice icon={<PencilIcon />} title={L["log.describe"]} sub={L["log.noPhoto"]} onClick={describeOnly} />
           </div>
+          <Link href={"/ask?slot=" + slot} className="flex items-center gap-2 rounded-2xl bg-orange-50 p-3 text-sm font-semibold text-orange-900" data-testid="log-ask">
+            🤔 {lang === "ml" ? "എന്ത് കഴിക്കണം എന്ന് സംശയമുണ്ടോ? മെനുവിന്റെ ഫോട്ടോ കാണിക്കൂ" : "Can't decide? Show me the menu or a screenshot"} ›
+          </Link>
         </div>
       )}
 

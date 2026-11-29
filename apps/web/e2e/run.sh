@@ -8,7 +8,7 @@ set -u
 cd "$(dirname "$0")/.."
 export E2E_OUT="${E2E_OUT:-$PWD/e2e/out}"
 mkdir -p "$E2E_OUT"
-SUITES=("$@"); [ ${#SUITES[@]} -eq 0 ] && SUITES=(features cook instamart voice edit dates)
+SUITES=("$@"); [ ${#SUITES[@]} -eq 0 ] && SUITES=(features cook instamart voice edit dates ask)
 
 node e2e/fake-swiggy.mjs "$E2E_OUT/swiggy-calls.log" > "$E2E_OUT/fake-swiggy.out" 2>&1 & SW=$!
 APP=""

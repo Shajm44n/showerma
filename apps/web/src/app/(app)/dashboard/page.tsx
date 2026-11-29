@@ -124,7 +124,7 @@ export default async function DashboardPage() {
       {/* Quick actions */}
       <nav aria-label="Quick actions" className="grid grid-cols-4 gap-2">
         <QuickTile href="/meals?voice=1" emoji="🎤" label={p.language === "ml" ? "പറയൂ" : "Say it"} tone="from-violet-500 to-fuchsia-500" testId="today-voice" />
-        <QuickTile href="/meals" emoji="📸" label={p.language === "ml" ? "ഫോട്ടോ" : "Snap"} tone="from-rose-500 to-orange-400" />
+        <QuickTile href="/ask" emoji="🤔" label={p.language === "ml" ? "എന്ത് കഴിക്കണം?" : "Help me pick"} tone="from-rose-500 to-orange-400" testId="today-ask" />
         <QuickTile href="/delivery" emoji="🛵" label={L("today.orderFood")} tone="from-amber-400 to-orange-500" />
         <QuickTile href="/companion" emoji="💬" label={L("today.askCoach")} tone="from-sky-500 to-indigo-500" />
       </nav>
