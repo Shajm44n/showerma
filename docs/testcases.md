@@ -14,6 +14,8 @@ Related: [technical_plan.md](technical_plan.md) · [business_plan.md](business_p
 | Unit (web) | `pnpm test` | `apps/web`: OpenRouter client, OAuth, delivery read-only filter, Instamart adapter, voice ranking | 46/46 pass |
 | Lint / types | `pnpm lint`, `pnpm typecheck` | Code quality | Clean |
 | Build | `pnpm build` (also without `.env`) | Production build | Passes |
+| Android gates | `node apps/web/e2e/android-gates.cjs` (production build on :3200) | Manifest, icons, installability, offline page, asset links | 15/15 pass |
+| Android build | `cd android && ./gradlew assembleDebug bundleRelease lintDebug` | Shell app builds; lint clean | Pass |
 | Phone e2e | `cd apps/web && ./e2e/run.sh [suite…]` | Real browser on a Pixel 7 profile against a local server, with the sample AI and stand-in Swiggy servers | 185 checks across 6 suites, all pass |
 
 **Phone e2e prerequisites:**
@@ -158,6 +160,8 @@ Related: [technical_plan.md](technical_plan.md) · [business_plan.md](business_p
 **Goal:** prove the Android app (a Trusted Web Activity wrapping the web app; see [technical_plan.md §11](technical_plan.md#11-android-plan)) works on the phones our users actually have, before the first upload to Play closed testing.
 
 ### 10.1 Before building the APK/AAB (gates)
+
+Automated: `apps/web/e2e/android-gates.cjs` against a production build. **Result on 29 Nov 2026: 15/15 pass** (manifest, icons, installable per Chrome, service worker in control, offline page, asset links). Lighthouse (AND-PRE-05) is run by hand in Chrome DevTools; it couldn't run in the build environment.
 
 | ID | Check | Expected |
 | --- | --- | --- |

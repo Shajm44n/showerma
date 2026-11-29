@@ -188,9 +188,9 @@ Migrations are created with `prisma migrate diff --from-config-datasource --to-s
 
 | # | Item | Why | Size |
 | --- | --- | --- | --- |
-| 1 | **Web app manifest + icons** (192/512 PNG, maskable), `start_url=/dashboard`, `display: standalone`, theme colour | Required for a Trusted Web Activity and "Add to home screen" | S |
-| 2 | **Service worker + offline page** | TWA quality bar; graceful "you're offline" instead of Chrome's error page | S |
-| 3 | **Digital Asset Links** at `/.well-known/assetlinks.json` with the app's signing-key SHA-256 | Hides the browser bar in the TWA (verified app) | S |
+| 1 | ✅ **Web app manifest + icons** (192/512 PNG, maskable), `start_url=/dashboard`, `display: standalone`, theme colour | Required for a Trusted Web Activity and "Add to home screen" | S |
+| 2 | ✅ **Service worker + offline page** | TWA quality bar; graceful "you're offline" instead of Chrome's error page | S |
+| 3 | ✅ **Digital Asset Links** at `/.well-known/assetlinks.json` with the app's signing-key SHA-256 | Hides the browser bar in the TWA (verified app) | S |
 | 4 | **Photo storage** (Vercel Blob or Cloudflare R2) replacing local disk | Meal and report photos are not kept on Vercel today | M |
 | 5 | **Reminders**: web push now, Android notifications in the TWA | Logging drops without nudges | M |
 | 6 | **Rate limiting** (auth, AI, email) and **email verification** | Abuse and cost protection; launch checklist | M |
@@ -205,11 +205,17 @@ Migrations are created with `prisma migrate diff --from-config-datasource --to-s
 
 ### Phase A: Trusted Web Activity (December 2026), recommended first
 
+**Status (29 Nov 2026): built.** Done so far:
+- **Web side:** manifest (`/manifest.webmanifest`), icons including maskable, a service worker with an offline page, and `/.well-known/assetlinks.json` from `ANDROID_*` environment variables.
+- **Android project:** `android/` (Gradle, android-browser-helper 2.8.0, targets API 36). It builds a debug APK and a release AAB, and Android lint is clean.
+- **Pre-build gates:** all 15 pass (`apps/web/e2e/android-gates.cjs`).
+- **Waiting on:** the production domain (`fiteat.host`), the upload key and Play Console setup. See [android/README.md](../android/README.md).
+
 A TWA is a thin Android app that opens FitEat full-screen in Chrome. It reuses the tested web app, so there's one codebase and updates ship with every web deploy. It can reach the Play Store in weeks ([Chrome TWA guide](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start)).
 
 **Steps:**
-1. Finish items 1–3 in section 10 (manifest, service worker, asset links).
-2. Generate the Android project with **Bubblewrap** (`npx @bubblewrap/cli init --manifest https://<domain>/manifest.webmanifest`). Package id: `app.fiteat` (to confirm). Use Play App Signing and keep the upload key safe.
+1. ~~Finish items 1–3 in section 10 (manifest, service worker, asset links).~~ Done.
+2. ~~Create the Android project~~ Done, written directly with android-browser-helper (Bubblewrap's generator is interactive) in `android/`, package `app.fiteat`. Use Play App Signing and keep the upload key safe.
 3. Put the Play signing key's SHA-256 in `assetlinks.json` and check that the browser bar disappears.
 4. Build an **AAB** (`bubblewrap build`), then upload to Play Console **internal testing**, then **closed testing** (Kerala beta).
 5. Complete Play Console:

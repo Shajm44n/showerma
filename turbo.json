@@ -27,7 +27,9 @@
     "ELEVENLABS_API_KEY",
     "ELEVENLABS_VOICE_ID",
     "ELEVENLABS_MODEL_ID",
-    "SWIGGY_ENABLED"
+    "SWIGGY_ENABLED",
+    "ANDROID_PACKAGE_NAME",
+    "ANDROID_CERT_SHA256"
   ],
   "tasks": {
     "build": {

@@ -72,6 +72,10 @@ Zomato is not supported: its MCP terms say it doesn't allow third-party apps rig
 
 Swiggy buttons stay hidden in the app until you set `SWIGGY_ENABLED=true`. Do that only after Swiggy has approved your `/callback` URL; until then users order through Claude (step 7).
 
+## 6a. Android app
+
+When the Android app is signed, add `ANDROID_PACKAGE_NAME` (`app.fiteat`) and `ANDROID_CERT_SHA256` (the Play app-signing and upload key fingerprints, comma-separated) so `/.well-known/assetlinks.json` lets the app open full-screen. Full steps: [android/README.md](../android/README.md).
+
 ## 6b. Optional: fill Swiggy Instamart carts
 
 Instamart uses the same Swiggy login and the same whitelisted `/callback` URL as Swiggy Food (step 6), so one Swiggy approval covers both. Until then, users can still price their list on Instamart through their own Claude (step 7). Optional: `INSTAMART_CART_LIMIT` caps what FitEat adds in one go (rupees).

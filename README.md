@@ -45,6 +45,8 @@
 
 The four AI tasks (reading blood reports, estimating meals, creating plans, the companion chat) use **free [OpenRouter](https://openrouter.ai) models** when `OPENROUTER_API_KEY` is set. They try a priority list of free models and fall back to `openrouter/free`. Without a key everything runs in **demo mode** with a built-in mock AI. Claude is also supported (`ANTHROPIC_API_KEY`).
 
+**Android:** [android/](android/README.md) holds the Play Store app (a Trusted Web Activity that opens FitEat full-screen); build with `./gradlew bundleRelease` after setting the production domain.
+
 **Plans and tests:** [business plan](docs/business_plan.md) · [technical plan](docs/technical_plan.md) (architecture, Android plan) · [test cases](docs/testcases.md) (unit, phone end-to-end with `apps/web/e2e/run.sh`, Android pre-release plan).
 
 **Deploy:** see [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md) (Vercel and Neon Postgres, both on free tiers; email + password accounts with an optional invite code).

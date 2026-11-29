@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#039855">
+<title>You're offline · FitEat</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #f6f7f3;
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1c1917; text-align: center; padding: 24px; box-sizing: border-box; }
+  .card { max-width: 360px; }
+  .emoji { font-size: 64px; }
+  h1 { font-size: 24px; margin: 12px 0 8px; letter-spacing: -0.02em; }
+  p { color: #57534e; line-height: 1.5; margin: 0 0 20px; }
+  button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; font-size: 16px; font-weight: 600; color: #fff;
+           background: linear-gradient(90deg, #039855, #14b8a6); cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="emoji" aria-hidden="true">📶</div>
+    <h1>You're offline</h1>
+    <p>FitEat needs the internet to log meals and talk to your coach. Check your connection and try again.</p>
+    <p lang="ml">ഇന്റർനെറ്റ് ബന്ധം ഇല്ല. കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </div>
+</body>
+</html>
