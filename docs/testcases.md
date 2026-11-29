@@ -186,6 +186,16 @@ Automated: `apps/web/e2e/android-gates.cjs` against a production build. **Result
 | AND-PRE-05 | Lighthouse (mobile) on Today, Log, Coach | PWA installable; Performance ≥ 70 on a mid-range profile; Accessibility ≥ 90 |
 | AND-PRE-06 | Production settings | AI key, email key set; Swiggy flag off until approved |
 
+### 10.1b Launch smoke test on an Android emulator (automatable)
+
+Install the APK on an emulator, launch it, and confirm there are no `FATAL EXCEPTION` entries in `adb logcat -b crash` and that Chrome takes over. This caught a real bug on 29 Nov 2026: the launcher needs `ManageDataLauncherActivity` declared, or the app crashes on every start. Fixed in build 0.1.1.
+
+```bash
+adb install -r app-debug.apk && adb logcat -c
+adb shell monkey -p app.fiteat -c android.intent.category.LAUNCHER 1
+sleep 60; adb logcat -d -b crash | grep -E "FATAL|app.fiteat"   # must print nothing
+```
+
 ### 10.2 Device matrix
 
 | Device class | Example | Android | Why |
