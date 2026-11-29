@@ -125,7 +125,8 @@ export const NutrientsSchema = z.object({
 });
 export type Nutrients = z.infer<typeof NutrientsSchema>;
 
-export const MealSlot = z.enum(["breakfast", "lunch", "snack", "dinner"]);
+/** Meal times. The four main ones are planned; mid-morning and late-night are extra logs that share the snack budget. */
+export const MealSlot = z.enum(["breakfast", "lunch", "snack", "dinner", "mid_morning", "late_night"]);
 export type MealSlot = z.infer<typeof MealSlot>;
 
 export const FoodItemSchema = NutrientsSchema.extend({

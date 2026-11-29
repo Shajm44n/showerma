@@ -5,6 +5,8 @@ import type { MealSlot } from "./schemas";
  * "two puttu and kadala curry for breakfast, 60 rupees" → breakfast, ₹60.
  */
 const SLOT_WORDS: [MealSlot, RegExp][] = [
+  ["late_night", /\b(late night|late-night|midnight)\b|പാതിരാ/i],
+  ["mid_morning", /\b(mid[- ]?morning|elevenses)\b|പതിനൊന്ന് മണി/i],
   ["breakfast", /\b(breakfast|morning)\b|പ്രാതൽ|പ്രഭാതഭക്ഷണം|രാവിലെ/i],
   ["lunch", /\b(lunch|noon)\b|ഉച്ച/i],
   ["snack", /\b(snack|snacks|evening tea|tea time|chaya)\b|ചായ|പലഹാരം|വൈകുന്നേരം|ലഘുഭക്ഷണം/i],

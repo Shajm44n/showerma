@@ -13,3 +13,4 @@ export * from "./dates";
 export * from "./calendar";
 export * from "./advice";
 export * from "./libraryPlan";
+export * from "./portions";

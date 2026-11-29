@@ -38,7 +38,7 @@ export interface AIProvider {
 }
 
 export interface DeliveryRequest {
-  slot: "breakfast" | "lunch" | "snack" | "dinner";
+  slot: MealSlot;
   craving?: string;
 }
 

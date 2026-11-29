@@ -10,7 +10,7 @@ import { MealHistory } from "../meals/MealHistory";
 
 export const metadata = { title: "Calendar · FitEat" };
 
-const SLOT_LABELS: Record<MealSlot, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
+const SLOT_LABELS: Record<MealSlot, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner", mid_morning: "Mid-morning", late_night: "Late night" };
 
 /** Month calendar: each day coloured by how it went; tap a day to see, edit or add its meals. */
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ month?: string; day?: string }> }) {

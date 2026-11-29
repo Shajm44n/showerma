@@ -1,6 +1,6 @@
-import { SLOT_SHARE } from "./allowance";
+import { SLOT_SHARE, type CoreSlot } from "./allowance";
 import { KERALA_FOODS, type LibraryFood } from "./foods";
-import type { DietType, MealPlan, MealSlot, PlannedMeal } from "./schemas";
+import type { DietType, MealPlan, PlannedMeal } from "./schemas";
 
 /**
  * A 7-day plan built only from FitEat's Kerala food library (no AI): used when the AI is
@@ -9,7 +9,7 @@ import type { DietType, MealPlan, MealSlot, PlannedMeal } from "./schemas";
  */
 type Combo = [id: string, servings: number][];
 
-const COMBOS: Record<MealSlot, Combo[]> = {
+const COMBOS: Record<CoreSlot, Combo[]> = {
   breakfast: [
     [["puttu", 1], ["kadala-curry", 1]],
     [["appam", 2], ["veg-stew", 1]],
@@ -79,13 +79,13 @@ export function libraryPlan(opts: {
   const byId = new Map(KERALA_FOODS.map((f) => [f.id, f]));
   const usable = (combo: Combo) => combo.every(([id]) => byId.has(id) && allowed(byId.get(id)!, opts.dietType, opts.allergies));
   const pools = Object.fromEntries(
-    (Object.keys(COMBOS) as MealSlot[]).map((slot) => {
+    (Object.keys(COMBOS) as CoreSlot[]).map((slot) => {
       const ok = COMBOS[slot].filter(usable);
       return [slot, ok.length ? ok : COMBOS[slot].map((c) => c.filter(([id]) => byId.has(id) && allowed(byId.get(id)!, opts.dietType, opts.allergies))).filter((c) => c.length)];
     }),
-  ) as Record<MealSlot, Combo[]>;
+  ) as Record<CoreSlot, Combo[]>;
 
-  const meal = (slot: MealSlot, day: number): PlannedMeal | null => {
+  const meal = (slot: CoreSlot, day: number): PlannedMeal | null => {
     const pool = pools[slot];
     if (!pool.length) return null;
     const combo = pool[(day * (slot === "snack" ? 1 : 3) + (slot === "dinner" ? 2 : 0)) % pool.length]!;
@@ -127,7 +127,7 @@ export function libraryPlan(opts: {
     notes: `Built from FitEat's Kerala food library to about ${Math.round(opts.targetCalories)} kcal a day. Values are approximate.`,
     days: DAYS.map((day, i) => ({
       day,
-      meals: (Object.keys(COMBOS) as MealSlot[]).map((slot) => meal(slot, i)).filter((m): m is PlannedMeal => m !== null),
+      meals: (Object.keys(COMBOS) as CoreSlot[]).map((slot) => meal(slot, i)).filter((m): m is PlannedMeal => m !== null),
     })),
   };
 }

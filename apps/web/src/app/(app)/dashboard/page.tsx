@@ -1,4 +1,4 @@
-import { addDaysTo, allowanceFor, formatMoney, OCCASIONS, type MealSlot } from "@fiteat/core";
+import { addDaysTo, allowanceFor, formatMoney, OCCASIONS, type MealSlot, ALL_SLOTS } from "@fiteat/core";
 import { WeekStrip } from "@/components/MonthGrid";
 import { AlertIcon, AwardIcon, ChatIcon, ChevronRightIcon, FlameIcon, IconTile, MicIcon, ScooterIcon, SlotIcon, SparklesIcon, StarIcon } from "@/components/Icons";
 import { dayTotals } from "@/lib/calendarData";
@@ -168,7 +168,8 @@ export default async function DashboardPage() {
           <h2 className="font-semibold">{L("today.meals")}</h2>
         </div>
         <ul className="divide-y divide-stone-100">
-          {SLOTS.map((slot) => {
+          {ALL_SLOTS.filter((slot) => SLOTS.includes(slot) || ctx.today.meals.some((m) => m.slot === slot)).map((slot) => {
+            const extra = !SLOTS.includes(slot);
             const label = L(`slot.${slot}`);
             const logged = ctx.today.meals.filter((m) => m.slot === slot);
             const planned = todayPlan?.meals.find((m) => m.slot === slot);
@@ -180,7 +181,9 @@ export default async function DashboardPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="font-medium">{label}</span>
-                    {logged.length > 0 ? (
+                    {extra ? (
+                      <span className="text-sm text-stone-600">{kcal} kcal</span>
+                    ) : logged.length > 0 ? (
                       <span className={`text-sm ${share.status === "over" ? "font-medium text-amber-700" : "text-stone-600"}`}>
                         {kcal} / {share.plannedCalories} kcal
                       </span>
@@ -218,6 +221,11 @@ export default async function DashboardPage() {
             );
           })}
         </ul>
+        <div className="px-4 pb-3 sm:px-5">
+          <Link href="/meals" className="text-sm font-medium text-brand-700" data-testid="other-meal-time">
+            + {L("today.otherMeal")}
+          </Link>
+        </div>
         {todayPlan && (
           <div className="px-4 pb-4 sm:px-5">
             <AiNotice compact />

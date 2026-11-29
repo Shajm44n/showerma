@@ -5,14 +5,20 @@ import type { MealSlot } from "./schemas";
  * whole day. Typical Indian pattern: a lighter breakfast, the main meal at lunch, a small
  * evening snack, and a moderate dinner.
  */
-export const SLOT_SHARE: Record<MealSlot, number> = { breakfast: 0.25, lunch: 0.35, snack: 0.1, dinner: 0.3 };
-export const SLOT_ORDER: MealSlot[] = ["breakfast", "lunch", "snack", "dinner"];
+/** The four planned meals; extra meal times count toward the snack share. */
+export type CoreSlot = "breakfast" | "lunch" | "snack" | "dinner";
+export const coreSlot = (s: MealSlot): CoreSlot => (s === "mid_morning" || s === "late_night" ? "snack" : s);
+/** Order meal times appear in pickers and lists. */
+export const ALL_SLOTS: MealSlot[] = ["breakfast", "mid_morning", "lunch", "snack", "dinner", "late_night"];
+
+export const SLOT_SHARE: Record<CoreSlot, number> = { breakfast: 0.25, lunch: 0.35, snack: 0.1, dinner: 0.3 };
+export const SLOT_ORDER: CoreSlot[] = ["breakfast", "lunch", "snack", "dinner"];
 
 /** A meal not yet eaten may take at most this much more than its usual share. */
 export const MAX_STRETCH = 1.25;
 
 export interface SlotAllowance {
-  slot: MealSlot;
+  slot: CoreSlot;
   /** The usual share of the day for this meal. */
   plannedCalories: number;
   plannedBudget: number | null;
@@ -31,7 +37,7 @@ export function mealAllowances(input: {
   dailyBudget: number | null;
   meals: { slot: string; calories: number; cost?: number | null }[];
 }): SlotAllowance[] {
-  const by = (slot: MealSlot) => input.meals.filter((m) => m.slot === slot);
+  const by = (slot: CoreSlot) => input.meals.filter((m) => coreSlot(m.slot as MealSlot) === slot);
   const eatenTotal = input.meals.reduce((s, m) => s + m.calories, 0);
   const spentTotal = input.meals.reduce((s, m) => s + (m.cost ?? 0), 0);
   const open = SLOT_ORDER.filter((s) => by(s).length === 0);
@@ -75,10 +81,10 @@ export function mealAllowances(input: {
   });
 }
 
-export const allowanceFor = (list: SlotAllowance[], slot: MealSlot) => list.find((a) => a.slot === slot)!;
+export const allowanceFor = (list: SlotAllowance[], slot: MealSlot) => list.find((a) => a.slot === coreSlot(slot))!;
 
 /** The meal to plan for now, by local hour (0-23). */
-export function slotForHour(hour: number): MealSlot {
+export function slotForHour(hour: number): CoreSlot {
   if (hour < 11) return "breakfast";
   if (hour < 16) return "lunch";
   if (hour < 19) return "snack";

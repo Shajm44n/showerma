@@ -4,7 +4,7 @@ import { strings, type MsgKey } from "@/lib/i18n";
 import { userTimeZone } from "@/lib/context";
 import { recentMeals, requireContext } from "@/lib/page";
 
-const KEYS: MsgKey[] = ["slot.breakfast", "slot.lunch", "slot.snack", "slot.dinner", "log.title", "log.whichMeal", "log.takePhoto", "log.useCamera", "log.fromGallery", "log.pickPhoto", "log.describe", "log.noPhoto", "log.quickAdd", "log.quickAddHint", "log.whatDidYouEat", "log.estimate", "log.back", "log.logMeal", "log.cancel", "log.speak", "log.listening", "log.servings"];
+const KEYS: MsgKey[] = ["slot.breakfast", "slot.lunch", "slot.snack", "slot.dinner", "slot.mid_morning", "slot.late_night", "log.title", "log.whichMeal", "log.takePhoto", "log.useCamera", "log.fromGallery", "log.pickPhoto", "log.describe", "log.noPhoto", "log.quickAdd", "log.quickAddHint", "log.whatDidYouEat", "log.estimate", "log.back", "log.logMeal", "log.cancel", "log.speak", "log.listening", "log.servings"];
 import { MealHistory } from "./MealHistory";
 import { MealLogger } from "./MealLogger";
 
@@ -45,7 +45,7 @@ export default async function MealsPage({ searchParams }: { searchParams: Promis
             eatenAt: m.eatenAt.toISOString(),
           }))}
           editId={edit}
-          slotLabels={{ breakfast: labels["slot.breakfast"], lunch: labels["slot.lunch"], snack: labels["slot.snack"], dinner: labels["slot.dinner"] }}
+          slotLabels={{ breakfast: labels["slot.breakfast"], lunch: labels["slot.lunch"], snack: labels["slot.snack"], dinner: labels["slot.dinner"], mid_morning: labels["slot.mid_morning"], late_night: labels["slot.late_night"] }}
           lang={ctx.profile.language}
           allowances={ctx.allowances}
           currency={currency}

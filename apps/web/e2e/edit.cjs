@@ -111,6 +111,29 @@ async function newUser(b, name) {
   ], mealId);
   check("other users get 404 on my meals", status[0] === 404 && status[1] === 404, String(status));
 
+  // 7. Other meal times + portions + split bill
+  await go(a, '/meals?slot=mid_morning');
+  check('mid-morning offered as a meal time', await a.isVisible('main button:has-text("Mid-morning")'));
+  await a.fill('[data-testid=food-search]', 'appam'); await a.waitForTimeout(300);
+  await a.tap('main li button:has-text("Appam") >> nth=0'); await a.tap('main button:text-is("Add")');
+  await a.waitForSelector('[data-testid=portion-presets]');
+  const kcalOf = async () => Number((await a.textContent('[data-testid=editor-total]')).match(/(\d+)/)?.[1]);
+  const full = await kcalOf();
+  await a.tap('[data-testid=portion-presets] button:text-is("½")');
+  const half = await kcalOf();
+  check('½ portion halves the meal', Math.abs(half - full / 2) <= 1, `${full} → ${half}`);
+  await a.fill('[aria-label=Cost]', '120');
+  await a.fill('[data-testid=correction]', 'shared with 1 friend'); await a.tap('button:text-is("Fix")');
+  await a.waitForTimeout(300);
+  const shared = await kcalOf(); const cost = await a.inputValue('[aria-label=Cost]');
+  check('"shared with 1" applied instantly, cost halved', Math.abs(shared - half / 2) <= 1 && cost === '60', `${half} → ${shared}, cost ${cost}`);
+  await a.fill('[aria-label="People sharing the bill"]', '3'); await a.tap('[data-testid=split-cost] button:has-text("My share")');
+  check('split the bill', (await a.inputValue('[aria-label=Cost]')) === '20');
+  await a.tap('[data-testid=editor-save]'); await a.waitForSelector('text=You can edit it any time below');
+  await go(a, '/dashboard');
+  check('Today shows the mid-morning meal', await a.isVisible('main li:has-text("Mid-morning")') && await a.isVisible('[data-testid=other-meal-time]'));
+  await shot(a, '08-mid-morning', true);
+
   // Look of other screens
   for (const [path, name] of [['/plan', '05-plan'], ['/companion', '06-coach'], ['/progress', '07-progress']]) { await go(a, path); await shot(a, name); await noScroll(a, path); }
 

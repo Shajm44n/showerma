@@ -1,4 +1,4 @@
-import { allowanceFor } from "@fiteat/core";
+import { allowanceFor, type CoreSlot } from "@fiteat/core";
 import { nextMealSlot } from "../context";
 import type { DeliveryResult, FoodAdvice, GroceryList, Recipe, LabReport, MealEstimate, MealPlan, MealSlot, PlannedMeal } from "@fiteat/core";
 import type { UserContext } from "../context";
@@ -10,9 +10,9 @@ import type { AIProvider, ChatTurn, FileInput, GroceryChoice, RecipeRequest } fr
  * and in tests/CI. It ignores the file contents.
  */
 
-const SLOT_SHARE: Record<MealSlot, number> = { breakfast: 0.25, lunch: 0.35, snack: 0.1, dinner: 0.3 };
+const SLOT_SHARE: Record<CoreSlot, number> = { breakfast: 0.25, lunch: 0.35, snack: 0.1, dinner: 0.3 };
 
-const VEG_DISHES: Record<MealSlot, [string, string][]> = {
+const VEG_DISHES: Record<CoreSlot, [string, string][]> = {
   breakfast: [
     ["Vegetable oats upma", "1 bowl"],
     ["Ragi dosa with sambar", "2 dosa + 1 cup sambar"],
@@ -36,14 +36,14 @@ const VEG_DISHES: Record<MealSlot, [string, string][]> = {
   ],
 };
 
-const WHERE: Record<MealSlot, string> = {
+const WHERE: Record<CoreSlot, string> = {
   breakfast: "Batter, oats or millets from any grocery store or supermarket",
   lunch: "Rice, dal and vegetables from the local market or kirana store",
   snack: "Chana, sprouts and fruit from the local market",
   dinner: "Atta and vegetables from a kirana store; paneer from a dairy shop",
 };
 
-function plannedMeal(slot: MealSlot, dayIndex: number, kcal: number, why: string): PlannedMeal {
+function plannedMeal(slot: CoreSlot, dayIndex: number, kcal: number, why: string): PlannedMeal {
   const options = VEG_DISHES[slot];
   const [dish, portion] = options[dayIndex % options.length]!;
   const calories = Math.round(kcal);
@@ -126,7 +126,7 @@ export const mockProvider: AIProvider = {
       notes: `Sample ${ctx.profile.region || ctx.profile.country} plan at ${ctx.macros.calories} kcal/day.`,
       days: days.map((day, i) => ({
         day,
-        meals: (Object.keys(SLOT_SHARE) as MealSlot[]).map((slot) =>
+        meals: (Object.keys(SLOT_SHARE) as CoreSlot[]).map((slot) =>
           plannedMeal(slot, i, ctx.macros.calories * SLOT_SHARE[slot], why),
         ),
       })),

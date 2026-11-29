@@ -23,7 +23,7 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
       <AskWithPhotos
         initialSlot={parsed.success ? parsed.data : nextMealSlot(ctx)}
         lang={lang}
-        slotLabels={{ breakfast: t(lang, "slot.breakfast"), lunch: t(lang, "slot.lunch"), snack: t(lang, "slot.snack"), dinner: t(lang, "slot.dinner") }}
+        slotLabels={{ breakfast: t(lang, "slot.breakfast"), lunch: t(lang, "slot.lunch"), snack: t(lang, "slot.snack"), dinner: t(lang, "slot.dinner"), mid_morning: t(lang, "slot.mid_morning"), late_night: t(lang, "slot.late_night") }}
       />
     </div>
   );

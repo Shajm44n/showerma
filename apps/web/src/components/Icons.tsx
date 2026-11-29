@@ -105,12 +105,14 @@ export const SunIcon = icon(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M1
 export const CupIcon = icon(<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2" />);
 export const MoonIcon = icon(<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />);
 
-const SLOT_ICON: Record<MealSlot, ReturnType<typeof icon>> = { breakfast: SunriseIcon, lunch: SunIcon, snack: CupIcon, dinner: MoonIcon };
+const SLOT_ICON: Record<MealSlot, ReturnType<typeof icon>> = { breakfast: SunriseIcon, lunch: SunIcon, snack: CupIcon, dinner: MoonIcon, mid_morning: AppleIcon, late_night: StarIcon };
 const SLOT_TONE: Record<MealSlot, string> = {
   breakfast: "bg-amber-50 text-amber-600",
   lunch: "bg-orange-50 text-orange-600",
   snack: "bg-rose-50 text-rose-500",
   dinner: "bg-indigo-50 text-indigo-600",
+  mid_morning: "bg-lime-50 text-lime-700",
+  late_night: "bg-slate-100 text-slate-600",
 };
 
 /** Meal-time icon in a soft tinted tile (used in lists and pickers). */

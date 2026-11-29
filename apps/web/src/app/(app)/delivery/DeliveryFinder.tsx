@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMoney, MealSlot, type BudgetStatus, type RankedSuggestion, type SlotAllowance } from "@fiteat/core";
+import { formatMoney, MealSlot, type BudgetStatus, type RankedSuggestion, type SlotAllowance, ALL_SLOTS } from "@fiteat/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AiNotice } from "@/components/AiNotice";
@@ -96,7 +96,7 @@ export function DeliveryFinder(props: {
         <label className="sm:w-36">
           <span className="label">Meal</span>
           <select className="input" value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)}>
-            {MealSlot.options.map((s) => (
+            {ALL_SLOTS.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>

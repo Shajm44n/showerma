@@ -1,6 +1,6 @@
 "use client";
 
-import { addDaysTo, dayIn, MealSlot, type FoodItem, type MealEstimate, type SlotAllowance } from "@fiteat/core";
+import { addDaysTo, dayIn, MealSlot, type FoodItem, type MealEstimate, type SlotAllowance, ALL_SLOTS } from "@fiteat/core";
 import { MealEditor } from "@/components/MealEditor";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -48,6 +48,8 @@ export function MealLogger({
     breakfast: L["slot.breakfast"],
     lunch: L["slot.lunch"],
     snack: L["slot.snack"],
+    mid_morning: L["slot.mid_morning"],
+    late_night: L["slot.late_night"],
     dinner: L["slot.dinner"],
   };
   const router = useRouter();
@@ -163,8 +165,8 @@ export function MealLogger({
 
       <div className={step === "review" ? "hidden" : ""}>
         <span className="label">{L["log.whichMeal"]}</span>
-        <div className="grid grid-cols-4 gap-2">
-          {MealSlot.options.map((s) => (
+        <div className="grid grid-cols-3 gap-2">
+          {ALL_SLOTS.map((s) => (
             <button
               key={s}
               type="button"

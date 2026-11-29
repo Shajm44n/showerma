@@ -12,6 +12,10 @@ import {
   type FoodItem,
   type MealEstimate,
   type SlotAllowance,
+  ALL_SLOTS,
+  parsePortionCorrection,
+  PORTION_PRESETS,
+  scaleItems,
 } from "@fiteat/core";
 import { useEffect, useRef, useState } from "react";
 import { AiNotice } from "./AiNotice";
@@ -90,6 +94,8 @@ export function MealEditor({
   const [busy, setBusy] = useState<null | "save" | "fix" | "delete">(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [origCalories] = useState(() => sumNutrients(initial.items).calories);
+  const [splitWith, setSplitWith] = useState(1);
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const totals = sumNutrients(d.items);
@@ -110,7 +116,18 @@ export function MealEditor({
   }
 
   /** Ask the AI again, with the user's correction and the current list (and the new photo, if any). */
+  /** Scale every item by a portion factor, instantly, without AI. A shared meal also splits the cost. */
+  function applyPortion(factor: number, shared = false) {
+    set({ items: scaleItems(d.items, factor), ...(shared && d.cost !== null ? { cost: Math.round(d.cost * factor) } : {}) });
+  }
+
   async function fix(useText: boolean) {
+    const factor = useText && !newPhoto ? parsePortionCorrection(correction) : null;
+    if (factor !== null) {
+      applyPortion(factor, /shar|split|between|പങ്ക/i.test(correction));
+      setCorrection("");
+      return;
+    }
     setBusy("fix");
     setError(null);
     try {
@@ -183,7 +200,9 @@ export function MealEditor({
   }
 
   const share = allowances.length && (mode === "edit" || d.day === today) ? allowanceFor(allowances, d.slot) : null;
-  const overShare = share ? totals.calories > share.calories * 1.1 + (mode === "edit" ? share.eatenCalories : 0) : false;
+  // Editing: this meal plus any other meals already in the same slot, against the meal's full share.
+  const otherInSlot = share && mode === "edit" ? Math.max(0, share.eatenCalories - origCalories) : 0;
+  const overShare = share ? (mode === "edit" ? totals.calories + otherInSlot > share.plannedCalories * 1.1 : totals.calories > share.calories * 1.1) : false;
 
   return (
     <div className="space-y-4" data-testid="meal-editor">
@@ -227,8 +246,8 @@ export function MealEditor({
       {mode === "new" && <AiNotice compact />}
 
       {/* Meal slot */}
-      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Meal">
-        {MealSlot.options.map((s) => (
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Meal">
+        {ALL_SLOTS.map((s) => (
           <button
             key={s}
             type="button"
@@ -321,7 +340,7 @@ export function MealEditor({
               </button>
             </div>
             <input className="input mt-2 !min-h-10" value={it.portion} onChange={(e) => setItem(i, { portion: e.target.value })} aria-label="Portion" placeholder="Portion, e.g. 2 pieces" />
-            <div className="mt-2 grid grid-cols-4 gap-2">
+            <div className="mt-2 grid grid-cols-3 gap-2">
               {(
                 [
                   ["calories", "kcal"],
@@ -352,6 +371,16 @@ export function MealEditor({
           + Add an item
         </button>
       </div>
+      <div className="space-y-1.5" data-testid="portion-presets">
+        <span className="label">Ate a different amount? Scale everything</span>
+        <div className="flex flex-wrap gap-2">
+          {PORTION_PRESETS.map((p) => (
+            <button key={p.label} type="button" className="chip !min-h-9 border border-stone-200 bg-white px-3" onClick={() => applyPortion(p.factor)} disabled={!d.items.length}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <QuickAddFood
         lang={lang}
         labels={{ quickAdd: "Or add a Kerala dish", quickAddHint: "e.g. appam, mathi fry, payasam", servings: "Servings" }}
@@ -367,7 +396,7 @@ export function MealEditor({
               className="input"
               value={correction}
               onChange={(e) => setCorrection(e.target.value)}
-              placeholder="e.g. it was 3 puttu, not 2; no ghee"
+              placeholder="e.g. only half; shared with 1; it was 3 puttu"
               maxLength={300}
               data-testid="correction"
             />
@@ -379,7 +408,7 @@ export function MealEditor({
       </div>
 
       {/* Totals */}
-      <div className="grid grid-cols-4 gap-2 rounded-2xl bg-gradient-to-br from-brand-600 to-teal-500 p-3 text-center text-white" data-testid="editor-total">
+      <div className="grid grid-cols-3 gap-2 rounded-2xl bg-gradient-to-br from-brand-600 to-teal-500 p-3 text-center text-white" data-testid="editor-total">
         <Stat v={Math.round(totals.calories)} l="kcal" />
         <Stat v={Math.round(totals.proteinG)} l="protein g" />
         <Stat v={Math.round(totals.carbsG)} l="carbs g" />
@@ -406,6 +435,33 @@ export function MealEditor({
           aria-label="Cost"
         />
       </label>
+      {d.cost !== null && d.cost > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600" data-testid="split-cost">
+          <span>Split the bill between</span>
+          <input
+            className="input !min-h-9 w-16 text-center"
+            type="number"
+            min={2}
+            max={20}
+            value={splitWith > 1 ? splitWith : ""}
+            placeholder="2"
+            onChange={(e) => setSplitWith(Math.min(20, Math.max(1, Math.round(Number(e.target.value) || 1))))}
+            aria-label="People sharing the bill"
+          />
+          <span>people</span>
+          <button
+            type="button"
+            className="btn-secondary !min-h-9"
+            disabled={splitWith < 2}
+            onClick={() => {
+              set({ cost: Math.round((d.cost ?? 0) / splitWith) });
+              setSplitWith(1);
+            }}
+          >
+            My share
+          </button>
+        </div>
+      )}
 
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 

@@ -11,6 +11,8 @@ export const SLOT_TIME: Record<MealSlot, [number, number]> = {
   lunch: [13, 0],
   snack: [17, 0],
   dinner: [20, 30],
+  mid_morning: [11, 0],
+  late_night: [23, 0],
 };
 
 /** Until this hour, a dinner or snack being logged is assumed to be from the night before. */
@@ -58,7 +60,7 @@ export function zonedTime(day: string, hour: number, minute: number, timeZone: s
 /** Which day a new log should default to: yesterday for dinner/snack logged after midnight. */
 export function defaultLogDay(slot: MealSlot, now: Date, timeZone: string): string {
   const today = dayIn(now, timeZone);
-  return hourIn(now, timeZone) < LATE_NIGHT_UNTIL && (slot === "dinner" || slot === "snack") ? addDaysTo(today, -1) : today;
+  return hourIn(now, timeZone) < LATE_NIGHT_UNTIL && (slot === "dinner" || slot === "snack" || slot === "late_night") ? addDaysTo(today, -1) : today;
 }
 
 /**

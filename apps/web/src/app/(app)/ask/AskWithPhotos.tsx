@@ -1,6 +1,6 @@
 "use client";
 
-import { formatMoney, MealSlot, type RankedOption } from "@fiteat/core";
+import { formatMoney, MealSlot, type RankedOption, ALL_SLOTS } from "@fiteat/core";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AiNotice } from "@/components/AiNotice";
@@ -96,8 +96,8 @@ export function AskWithPhotos({ initialSlot, lang, slotLabels }: { initialSlot: 
       <input ref={gallery} type="file" accept="image/*" multiple className="hidden" onChange={(e) => (add(e.target.files), (e.target.value = ""))} data-testid="ask-gallery" />
 
       <section className="card space-y-4">
-        <div className="grid grid-cols-4 gap-2" role="group" aria-label="Meal">
-          {MealSlot.options.map((s) => (
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Meal">
+          {ALL_SLOTS.map((s) => (
             <button
               key={s}
               type="button"
@@ -112,7 +112,7 @@ export function AskWithPhotos({ initialSlot, lang, slotLabels }: { initialSlot: 
         </div>
 
         {photos.length > 0 && (
-          <ul className="grid grid-cols-4 gap-2" data-testid="ask-photos">
+          <ul className="grid grid-cols-3 gap-2" data-testid="ask-photos">
             {photos.map((p, i) => (
               <li key={p.url} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
