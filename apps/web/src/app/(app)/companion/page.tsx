@@ -31,7 +31,7 @@ export default async function CompanionPage({ searchParams }: { searchParams: Pr
       </div>
       <AiNotice compact />
       <Link href="/ask" className="flex items-center gap-2 rounded-2xl bg-white p-3 text-sm font-semibold shadow-sm ring-1 ring-stone-200" data-testid="coach-ask">
-        📷 Looking at a menu? Show me a photo or screenshot and I&apos;ll pick for you ›
+        Looking at a menu? Show me a photo or screenshot and I&apos;ll pick for you ›
       </Link>
       <Chat
         name={ctx.profile.name}

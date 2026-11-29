@@ -80,11 +80,11 @@ const go = async (p, u) => { await p.goto(BASE + u, { waitUntil: 'networkidle' }
   const peanut = verdicts.find(([n]) => /Peanut/.test(n));
   check('allergen dish never recommended', Boolean(peanut) && peanut[1] === 'skip' && /Contains peanut/.test(await a.textContent('[data-testid=ask-option]:has-text("Peanut")')));
   check('too-big dish flagged for this meal', /Too big for this meal/.test(await a.textContent('[data-testid=ask-option]:has-text("biryani")')));
-  check('tweaks shown', /💡/.test(await a.textContent('[data-testid=ask-result]')));
+  check('tweaks shown', /skip the papadam/i.test(await a.textContent('[data-testid=ask-result]')));
   await shot(a, '02-result', true); await noScroll(a, 'result');
 
   await a.tap('[data-testid=ask-log-best]');
-  await a.waitForSelector('text=✓ Logged');
+  await a.waitForSelector('text=Logged “');
   check('pick logged with an adjust link', await a.isVisible('a:has-text("Adjust it")'));
   await go(a, '/dashboard');
   check('logged pick shows on Today under lunch', /Fish curry meals/.test(await a.textContent('li:has-text("Lunch")')));

@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { requireUserId } from "@/lib/page";
 import { careSummary } from "@/lib/summary";
 import { GroupForms, LeaveGroup } from "./GroupForms";
+import { FlameIcon } from "@/components/Icons";
 
 export const metadata = { title: "Groups · FitEat" };
 
@@ -42,12 +43,12 @@ export default async function GroupsPage() {
             <ol className="divide-y divide-stone-100">
               {rows.map((r, i) => (
                 <li key={r.id} className={`flex items-center gap-3 py-2 ${r.id === userId ? "font-semibold" : ""}`}>
-                  <span className="w-6 text-center">{["🥇", "🥈", "🥉"][i] ?? i + 1}</span>
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold tabular-nums ${["bg-amber-400 text-amber-950", "bg-stone-300 text-stone-800", "bg-orange-300 text-orange-950"][i] ?? "bg-stone-100 text-stone-600"}`}>{i + 1}</span>
                   <span className="flex-1">
                     {r.s!.name}
                     {r.id === userId ? " (you)" : ""}
                   </span>
-                  <span className="chip bg-orange-100 px-2 py-0.5 text-sm text-orange-800">🔥 {r.s!.streak}</span>
+                  <span className="chip bg-orange-100 px-2 py-0.5 text-sm text-orange-800"><FlameIcon size={14} className="mr-0.5" />{r.s!.streak}</span>
                   <span className="w-16 text-right text-sm text-stone-600">{r.s!.points} pts</span>
                 </li>
               ))}

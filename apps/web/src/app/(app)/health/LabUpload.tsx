@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AiNotice } from "@/components/AiNotice";
 import { send } from "@/lib/fetcher";
+import { CloseIcon } from "@/components/Icons";
 
 interface Extracted {
   id: string;
@@ -88,9 +89,7 @@ export function LabUpload() {
                     aria-label={`Remove ${m.name}`}
                     className="-m-2 p-2 text-red-600"
                     onClick={() => setReport((r) => r && { ...r, markers: r.markers.filter((_, j) => j !== i) })}
-                  >
-                    ✕
-                  </button>
+                  ><CloseIcon size={18} /></button>
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <label className="text-xs text-stone-500">

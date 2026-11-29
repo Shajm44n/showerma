@@ -79,7 +79,7 @@ export function RemoveLink({ id, label = "Remove" }: { id: string; label?: strin
   );
 }
 
-const QUICK = ["Proud of you! 💪", "Great job logging today 👏", "Keep going, one meal at a time 🌱", "Drink some water 💧"];
+const QUICK = ["Proud of you!", "Great job logging today", "Keep going, one meal at a time", "Drink some water"];
 
 export function CheerForm({ toUserId }: { toUserId: string }) {
   const [message, setMessage] = useState("");

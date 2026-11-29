@@ -156,7 +156,7 @@ export function MealLogger({
 
       {saved && (
         <p className="rounded-2xl bg-brand-50 p-3 text-sm text-brand-700" role="status">
-          ✓ Logged “{saved}”{savedFor && <b> for {savedFor}</b>}. You can edit it any time below.
+          Logged “{saved}”{savedFor && <b> for {savedFor}</b>}. You can edit it any time below.
           {savedNote && <span className="mt-1 block text-xs text-stone-600">{savedNote}</span>}
         </p>
       )}
@@ -209,7 +209,7 @@ export function MealLogger({
             <BigChoice icon={<PencilIcon />} title={L["log.describe"]} sub={L["log.noPhoto"]} onClick={describeOnly} />
           </div>
           <Link href={"/ask?slot=" + slot} className="flex items-center gap-2 rounded-2xl bg-orange-50 p-3 text-sm font-semibold text-orange-900" data-testid="log-ask">
-            🤔 {lang === "ml" ? "എന്ത് കഴിക്കണം എന്ന് സംശയമുണ്ടോ? മെനുവിന്റെ ഫോട്ടോ കാണിക്കൂ" : "Can't decide? Show me the menu or a screenshot"} ›
+            {lang === "ml" ? "എന്ത് കഴിക്കണം എന്ന് സംശയമുണ്ടോ? മെനുവിന്റെ ഫോട്ടോ കാണിക്കൂ" : "Can't decide? Show me the menu or a screenshot"} ›
           </Link>
         </div>
       )}

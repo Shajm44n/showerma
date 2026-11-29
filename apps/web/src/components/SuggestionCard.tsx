@@ -20,7 +20,7 @@ export function SuggestionCard({
         <div className="min-w-0">
           <h3 className="font-semibold">{s.restaurant}</h3>
           <p className="text-sm text-stone-500">
-            📍 {s.area ?? "Location shown in the delivery app"}
+            {s.area ?? "Location shown in the delivery app"}
             {s.deliveryTimeMin != null && ` · ${Math.round(s.deliveryTimeMin)} min`}
             {s.rating != null && ` · ★ ${s.rating}`}
             {source && ` · via ${source[0]!.toUpperCase()}${source.slice(1)}`}

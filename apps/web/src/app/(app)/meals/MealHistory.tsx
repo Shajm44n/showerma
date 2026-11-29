@@ -1,6 +1,7 @@
 "use client";
 
 import { formatMoney, localDate, type FoodItem, type MealSlot, type SlotAllowance } from "@fiteat/core";
+import { PencilIcon, SlotIcon } from "@/components/Icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MealEditor } from "@/components/MealEditor";
@@ -16,12 +17,6 @@ export interface HistoryMeal {
   eatenAt: string;
 }
 
-const SLOT_STYLE: Record<MealSlot, { emoji: string; bg: string }> = {
-  breakfast: { emoji: "🌅", bg: "bg-amber-100" },
-  lunch: { emoji: "🍛", bg: "bg-orange-100" },
-  snack: { emoji: "🍪", bg: "bg-pink-100" },
-  dinner: { emoji: "🌙", bg: "bg-indigo-100" },
-};
 
 /** Day and time in the user's own time zone (same on the server and the phone, so no flicker). */
 function dayLabel(iso: string, tz: string): string {
@@ -103,9 +98,7 @@ export function MealHistory({
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={`/api/uploads/${m.photoPath}`} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
                       ) : (
-                        <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-2xl ${SLOT_STYLE[m.slot]?.bg ?? "bg-stone-100"}`} aria-hidden>
-                          {SLOT_STYLE[m.slot]?.emoji ?? "🍽️"}
-                        </span>
+                        <SlotIcon slot={m.slot} size={56} />
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{m.title}</span>
@@ -118,9 +111,7 @@ export function MealHistory({
                         <span className="block font-semibold">{Math.round(m.calories)}</span>
                         <span className="block text-[10px] uppercase text-stone-500">kcal</span>
                       </span>
-                      <span className="text-stone-400" aria-hidden>
-                        ✎
-                      </span>
+                      <PencilIcon size={16} className="text-stone-400" />
                     </button>
                   </li>
                 ))}

@@ -1,4 +1,5 @@
 import { formatMoney, MealPlanSchema, sumNutrients, type PlanIssue } from "@fiteat/core";
+import { HomeIcon, UtensilsIcon } from "@/components/Icons";
 import Link from "next/link";
 import { AiNotice } from "@/components/AiNotice";
 import { db } from "@/lib/db";
@@ -76,7 +77,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
 
                 <dl className="space-y-1.5 rounded-xl bg-stone-50 p-3 text-sm">
                   <div className="flex gap-2">
-                    <dt aria-label="Cook at home">🏠</dt>
+                    <dt aria-label="Cook at home" className="text-stone-500"><HomeIcon size={18} /></dt>
                     <dd>
                       <b>Cook at home</b>
                       {m.estimatedCost !== undefined && <> · ~{money(m.estimatedCost)}</>}
@@ -85,7 +86,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                   </div>
                   {m.eatOutWhere && (
                     <div className="flex gap-2">
-                      <dt aria-label="Eat out">🍽️</dt>
+                      <dt aria-label="Eat out" className="text-stone-500"><UtensilsIcon size={18} /></dt>
                       <dd>
                         <b>Eat out</b>
                         {m.eatOutPrice != null && <> · ~{money(m.eatOutPrice)}</>}
@@ -97,7 +98,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
 
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Link className="btn" href={cookHref(m)} data-testid="plan-cook">
-                    👩‍🍳 Cook it
+                    Cook it
                   </Link>
                   <Link
                     className="btn-secondary"
@@ -137,7 +138,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
       {plan && (
         <Link href="/plan/grocery" className="card flex items-center justify-between gap-3" data-testid="grocery-link">
           <span>
-            <span className="font-semibold">🛒 Weekly grocery list</span>
+            <span className="font-semibold">Weekly grocery list</span>
             <span className="block text-sm text-stone-600">Everything for this plan, with prices and where to buy</span>
           </span>
           <span aria-hidden>›</span>

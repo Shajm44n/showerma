@@ -39,7 +39,7 @@ export function CookMode({ recipe, slot }: { recipe: Recipe; slot: MealSlot }) {
       <section className="card space-y-1">
         <h1 className="text-2xl font-bold">{recipe.title}</h1>
         <p className="text-sm text-stone-600">
-          ⏱ {recipe.timeMinutes} min · makes {recipe.servings} · 1 serving = {recipe.servingSize}
+          {recipe.timeMinutes} min · makes {recipe.servings} · 1 serving = {recipe.servingSize}
         </p>
         <p className="text-sm">
           Per serving: <b>{Math.round(s.calories)} kcal</b> · P {Math.round(s.proteinG)} g · C {Math.round(s.carbsG)} g · F {Math.round(s.fatG)} g · Fibre{" "}
@@ -50,7 +50,7 @@ export function CookMode({ recipe, slot }: { recipe: Recipe; slot: MealSlot }) {
 
       {recipe.healthySwaps.length > 0 && (
         <section className="card space-y-1 border-brand-200 bg-brand-50">
-          <h2 className="font-semibold">💚 Why this version is healthier</h2>
+          <h2 className="font-semibold">Why this version is healthier</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {recipe.healthySwaps.map((x) => (
               <li key={x}>{x}</li>
@@ -91,10 +91,10 @@ export function CookMode({ recipe, slot }: { recipe: Recipe; slot: MealSlot }) {
 
       <div className="grid gap-2 sm:grid-cols-2">
         <button type="button" className="btn" onClick={() => setStep(0)}>
-          👩‍🍳 Start cooking
+          Start cooking
         </button>
         <button type="button" className="btn-secondary" onClick={cooked} disabled={logged}>
-          {logged ? "✓ Logged 1 serving" : "I cooked it: log 1 serving"}
+          {logged ? "Logged 1 serving" : "I cooked it: log 1 serving"}
         </button>
       </div>
       {error && <p className="text-sm text-red-700">{error}</p>}
@@ -150,10 +150,10 @@ function Steps({ recipe, step, setStep, onDone }: { recipe: Recipe; step: number
           data-testid="timer"
         >
           {left === null
-            ? `⏲ Start ${current.minutes} min timer`
+            ? `Start ${current.minutes} min timer`
             : left > 0
-              ? `⏲ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} (tap to stop)`
-              : "⏰ Time's up!"}
+              ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} (tap to stop)`
+              : "Time's up!"}
         </button>
       ) : null}
       <div className="grid grid-cols-2 gap-2">
@@ -161,7 +161,7 @@ function Steps({ recipe, step, setStep, onDone }: { recipe: Recipe; step: number
           ← Back
         </button>
         <button type="button" className="btn min-h-14" onClick={() => (last ? onDone() : (setLeft(null), setStep(step + 1)))}>
-          {last ? "Done ✓" : "Next →"}
+          {last ? "Done" : "Next →"}
         </button>
       </div>
     </div>

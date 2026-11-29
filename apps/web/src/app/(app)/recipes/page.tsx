@@ -1,4 +1,5 @@
 import { RecipeSchema } from "@fiteat/core";
+import { SlotIcon } from "@/components/Icons";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireContext, WEEKDAYS } from "@/lib/page";
@@ -6,7 +7,6 @@ import { cookHref } from "@/lib/recipes";
 
 export const metadata = { title: "Cook at home · FitEat" };
 
-const SLOT_EMOJI: Record<string, string> = { breakfast: "🌅", lunch: "🍛", snack: "🍎", dinner: "🌙" };
 
 export default async function RecipesPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const { userId, ctx } = await requireContext();
@@ -48,9 +48,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
             {selected.meals.map((m, i) => (
               <li key={i}>
                 <Link href={cookHref(m)} className="card flex items-center gap-3" data-testid="cook-link">
-                  <span className="text-2xl" aria-hidden>
-                    {SLOT_EMOJI[m.slot] ?? "🍽️"}
-                  </span>
+                  <SlotIcon slot={m.slot} size={44} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{m.dish}</span>
                     <span className="block text-sm text-stone-600">
@@ -63,7 +61,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
             ))}
           </ul>
           <Link href="/plan/grocery" className="btn-secondary w-full">
-            🛒 Buy the ingredients for the week
+            Buy the ingredients for the week
           </Link>
         </>
       )}

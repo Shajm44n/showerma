@@ -11,7 +11,7 @@ export function RetestCard({ ctx, always = false }: { ctx: UserContext; always?:
   const abnormal = ctx.labs?.flags.some((f) => f.status !== "normal");
   return (
     <section className={`card space-y-2 ${days <= 0 ? "border-amber-300 bg-amber-50" : ""}`} data-testid="retest-card">
-      <h2 className="font-semibold">🩸 Next blood test</h2>
+      <h2 className="font-semibold">Next blood test</h2>
       <p className="text-sm">
         {days < 0 ? (
           <>
@@ -44,7 +44,7 @@ export function RetestCard({ ctx, always = false }: { ctx: UserContext; always?:
 export function Glp1Card() {
   return (
     <section className="card space-y-2" data-testid="glp1-card">
-      <h2 className="font-semibold">💊 Eating well on GLP-1 medicine</h2>
+      <h2 className="font-semibold">Eating well on GLP-1 medicine</h2>
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {GLP1_TIPS.map((t) => (
           <li key={t}>{t}</li>
@@ -65,7 +65,7 @@ export function OccasionCard({ ctx, occasion }: { ctx: UserContext; occasion: { 
   return (
     <section className="card space-y-2" data-testid="occasion-card">
       <h2 className="font-semibold">
-        🎉 {OCCASIONS[kind].label} <span className="text-sm font-normal text-stone-500">· {phase.title}</span>
+        {OCCASIONS[kind].label} <span className="text-sm font-normal text-stone-500">· {phase.title}</span>
       </h2>
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {phase.list.map((t) => (

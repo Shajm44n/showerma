@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requireContext } from "@/lib/page";
 import { ConnectorKeys } from "./ConnectorKeys";
 import { CopyField } from "./CopyField";
+import { CheckIcon, PlugIcon } from "@/components/Icons";
 
 export default async function ConnectPage() {
   const { userId, ctx } = await requireContext();
@@ -30,7 +31,7 @@ export default async function ConnectPage() {
 
       <section className={`card flex items-center gap-3 ${connected ? "border-brand-500" : ""}`}>
         <span className="text-2xl" aria-hidden>
-          {connected ? "✅" : "🔌"}
+          {connected ? <CheckIcon size={22} className="text-brand-600" /> : <PlugIcon size={22} className="text-stone-500" />}
         </span>
         <div>
           <div className="font-semibold">{connected ? "Claude is connected to FitEat" : "Claude isn't connected yet"}</div>

@@ -154,7 +154,7 @@ export function InstamartPanel({ connected, currency, weekBudget }: { connected:
                           <option key={c.id} value={c.id}>
                             {c.name}
                             {c.pack ? ` · ${c.pack}` : ""} · {money(c.price)}
-                            {m.allergenIds.includes(c.id) ? " ⚠️ allergen" : ""}
+                            {m.allergenIds.includes(c.id) ? " allergen" : ""}
                           </option>
                         ))}
                       </select>
@@ -174,7 +174,7 @@ export function InstamartPanel({ connected, currency, weekBudget }: { connected:
                     </div>
                   ) : null}
                   <p className={`text-xs ${allergen ? "font-medium text-red-700" : "text-stone-500"}`}>
-                    {allergen ? "⚠️ This product may contain something you're allergic to." : m.reason}
+                    {allergen ? "This product may contain something you're allergic to." : m.reason}
                   </p>
                 </li>
               );
@@ -208,7 +208,7 @@ export function InstamartPanel({ connected, currency, weekBudget }: { connected:
       {done && (
         <div className="space-y-2 rounded-xl bg-brand-50 p-3 text-sm" data-testid="instamart-done">
           <p>
-            ✓ Added <b>{done.added}</b> items ({money(done.total)}) to your Instamart cart.
+            Added <b>{done.added}</b> items ({money(done.total)}) to your Instamart cart.
           </p>
           {done.missing.length > 0 && <p className="text-amber-800">Not added (check in the app): {done.missing.join(", ")}</p>}
           <a className="btn w-full" href={done.openUrl} target="_blank" rel="noopener noreferrer">

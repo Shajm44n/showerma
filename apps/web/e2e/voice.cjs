@@ -80,7 +80,7 @@ const FAKE_SPEECH = () => {
   check('price filled from speech', (await a.inputValue('input[placeholder="0"]')) === '60');
   check('review shows this meal\'s share', /Breakfast share: up to \d+ kcal · ₹\d+/.test(await a.textContent('[data-testid=meal-share]')));
   await shot(a, '04-meal-share'); await noScroll(a, 'review');
-  await a.tap('main button:has-text("Log meal")'); await a.waitForSelector('text=✓ Logged');
+  await a.tap('main button:has-text("Log meal")'); await a.waitForSelector('text=Logged “');
 
   await go(a, '/dashboard');
   const after = await allow();

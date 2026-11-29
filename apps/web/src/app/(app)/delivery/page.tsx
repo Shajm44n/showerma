@@ -1,4 +1,5 @@
 import { allowanceFor, DeliverySuggestionSchema, formatMoney, MealSlot, rankDeliverySuggestions } from "@fiteat/core";
+import { IconTile, SparklesIcon } from "@/components/Icons";
 import Link from "next/link";
 import { z } from "zod";
 import { AiNotice } from "@/components/AiNotice";
@@ -81,9 +82,9 @@ export default async function DeliveryPage({
       )}
 
       <Link href={`/ask?slot=${mealSlot}`} className="card flex items-center gap-3" data-testid="delivery-ask">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-orange-400 text-2xl" aria-hidden>
-          🤔
-        </span>
+        <IconTile tone="bg-rose-50 text-rose-600" size={48}>
+          <SparklesIcon size={22} />
+        </IconTile>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">Already browsing Swiggy or Zomato?</span>
           <span className="block text-sm text-stone-600">Screenshot the menu and I&apos;ll pick what fits this meal.</span>

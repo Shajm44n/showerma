@@ -25,7 +25,7 @@ export default async function HealthPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Health</h1>
         <Link href="/report" className="btn-secondary" data-testid="doctor-link">
-          🩺 Share with my doctor
+          Share with my doctor
         </Link>
       </div>
       <div className="grid gap-4 md:grid-cols-2">

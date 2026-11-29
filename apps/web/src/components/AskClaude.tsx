@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SparklesIcon } from "@/components/Icons";
 
 /**
  * Copies a ready-made request (with the user's calories, budget and diet) and opens Claude.
@@ -25,7 +26,8 @@ export function AskClaude({ prompt, label = "Ask Claude to find it on Zomato" }:
           }
         }}
       >
-        ✨ {label}
+        <SparklesIcon size={18} />
+        {label}
       </a>
       <p className="text-xs text-stone-500">
         {copied ? "Request copied. If Claude opens empty, just paste it. " : "Opens Claude with your request. "}

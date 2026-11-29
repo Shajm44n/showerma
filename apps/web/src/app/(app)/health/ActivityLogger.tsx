@@ -4,6 +4,7 @@ import { ACTIVITIES, type ActivityKind } from "@fiteat/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { send } from "@/lib/fetcher";
+import { CloseIcon } from "@/components/Icons";
 
 export function ActivityLogger({
   today,
@@ -77,9 +78,7 @@ export function ActivityLogger({
                     await fetch(`/api/activities?id=${a.id}`, { method: "DELETE" });
                     router.refresh();
                   }}
-                >
-                  ✕
-                </button>
+                ><CloseIcon size={18} /></button>
               </span>
             </li>
           ))}

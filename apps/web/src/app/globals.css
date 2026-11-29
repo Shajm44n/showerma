@@ -14,30 +14,36 @@
 
 body {
   @apply text-stone-900 antialiased;
-  background: #f6f7f3;
+  background: #f7f8f6;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Malayalam", "Helvetica Neue", Arial, sans-serif;
+  font-feature-settings: "cv11", "ss01";
   -webkit-tap-highlight-color: transparent;
 }
-h1 {
+h1, h2, h3 {
   @apply tracking-tight;
 }
+/* Numbers line up in tables, rings and totals. */
+.tabular-nums, dd, td {
+  font-variant-numeric: tabular-nums;
+}
 
-/* Soft, rounded cards with depth instead of hard borders. */
+/* Calm surfaces: white cards with a hairline border and a whisper of shadow. */
 .card {
-  @apply rounded-3xl bg-white p-4 sm:p-5;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 10px 28px -14px rgb(16 24 40 / 0.18);
+  @apply rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
 }
 /* Buttons and inputs are at least 44px tall for touch; inputs use 16px text so iOS doesn't zoom. */
 .btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-600 to-teal-500 px-5 py-2.5 text-base font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-base font-semibold text-white shadow-sm transition hover:bg-brand-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm;
 }
 .btn-secondary {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-stone-200 bg-white px-4 py-2.5 text-base font-semibold text-stone-800 transition hover:bg-stone-50 active:scale-[0.97] disabled:opacity-50 sm:text-sm;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base font-semibold text-stone-800 transition hover:bg-stone-50 active:scale-[0.98] disabled:opacity-50 sm:text-sm;
 }
 .input {
-  @apply min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-base outline-none transition focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100 sm:text-sm;
+  @apply min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-base outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100 sm:text-sm;
 }
 .label {
-  @apply mb-1 block text-sm font-semibold text-stone-700;
+  @apply mb-1.5 block text-sm font-medium text-stone-700;
 }
 .chip {
   @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;

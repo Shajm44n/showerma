@@ -4,7 +4,7 @@ import { formatMoney, MealSlot, type RankedOption } from "@fiteat/core";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AiNotice } from "@/components/AiNotice";
-import { CameraIcon, ImageIcon } from "@/components/Icons";
+import { CameraIcon, ImageIcon, LightbulbIcon, SlotIcon } from "@/components/Icons";
 import { send } from "@/lib/fetcher";
 import { shrinkImage } from "@/lib/image";
 
@@ -18,7 +18,6 @@ interface Result {
 }
 
 const MAX = 4;
-const SLOT_EMOJI: Record<MealSlot, string> = { breakfast: "🌅", lunch: "🍛", snack: "🍪", dinner: "🌙" };
 const VERDICT: Record<RankedOption["verdict"], { label: string; cls: string }> = {
   best: { label: "Best pick", cls: "bg-emerald-500 text-white" },
   good: { label: "Good", cls: "bg-emerald-100 text-emerald-800" },
@@ -106,9 +105,7 @@ export function AskWithPhotos({ initialSlot, lang, slotLabels }: { initialSlot: 
               aria-pressed={slot === s}
               className={`flex min-h-14 flex-col items-center justify-center rounded-2xl text-xs font-semibold ${slot === s ? "bg-brand-600 text-white shadow-md" : "bg-stone-100 text-stone-700"}`}
             >
-              <span className="text-lg" aria-hidden>
-                {SLOT_EMOJI[s]}
-              </span>
+              <SlotIcon slot={s} tile={false} size={36} />
               {slotLabels[s]}
             </button>
           ))}
@@ -164,7 +161,7 @@ export function AskWithPhotos({ initialSlot, lang, slotLabels }: { initialSlot: 
         </div>
 
         <button type="button" className="btn w-full min-h-14 text-base" onClick={ask} disabled={!photos.length || busy} data-testid="ask-go">
-          {busy ? (ml ? "നോക്കുന്നു…" : "Looking at your photos…") : ml ? "എന്ത് കഴിക്കണം എന്ന് പറയൂ" : "🤔 Help me pick"}
+          {busy ? (ml ? "നോക്കുന്നു…" : "Looking at your photos…") : ml ? "എന്ത് കഴിക്കണം എന്ന് പറയൂ" : "Help me pick"}
         </button>
         {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       </section>
@@ -172,7 +169,7 @@ export function AskWithPhotos({ initialSlot, lang, slotLabels }: { initialSlot: 
       {result && (
         <section className="space-y-3" data-testid="ask-result">
           <AiNotice compact />
-          <p className="text-sm text-stone-600">👀 {result.seen}</p>
+          <p className="text-sm text-stone-600">{result.seen}</p>
 
           <div className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-600 via-emerald-500 to-teal-400 p-5 text-white shadow-lg" data-testid="ask-pick">
             <div className="text-xs font-semibold uppercase tracking-wide text-white/80">My pick for your {result.slot}</div>
@@ -190,7 +187,7 @@ export function AskWithPhotos({ initialSlot, lang, slotLabels }: { initialSlot: 
 
           {logged && (
             <p className="rounded-2xl bg-brand-50 p-3 text-sm text-brand-700" role="status">
-              ✓ Logged “{logged.name}” for {slotLabels[result.slot].toLowerCase()}.{" "}
+              Logged “{logged.name}” for {slotLabels[result.slot].toLowerCase()}.{" "}
               <Link href={`/meals?edit=${logged.id}#history`} className="font-semibold underline">
                 Adjust it
               </Link>
@@ -217,12 +214,12 @@ export function AskWithPhotos({ initialSlot, lang, slotLabels }: { initialSlot: 
                   {!o.fitsBudget && <span className="chip bg-amber-100 text-amber-900">Over this meal&apos;s budget</span>}
                   {o.allergenWarnings.map((a) => (
                     <span key={a} className="chip bg-rose-100 text-rose-800">
-                      ⚠️ Contains {a}?
+                      Contains {a}?
                     </span>
                   ))}
                 </div>
                 <p className="text-sm">{o.why}</p>
-                {o.tweak && <p className="text-sm text-brand-700">💡 {o.tweak}</p>}
+                {o.tweak && <p className="flex gap-1.5 text-sm text-brand-700"><LightbulbIcon size={16} className="mt-0.5 shrink-0" />{o.tweak}</p>}
                 {!logged && o.verdict !== "skip" && (
                   <button type="button" className="text-sm font-semibold text-brand-700 underline" onClick={() => logIt(o)}>
                     Log this instead

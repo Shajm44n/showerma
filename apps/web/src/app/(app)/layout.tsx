@@ -5,6 +5,7 @@ import { BottomTabs, Nav } from "@/components/Nav";
 import { currentUserId } from "@/lib/auth";
 import { strings, type MsgKey } from "@/lib/i18n";
 import { getProfile } from "@/lib/user";
+import { LogoMark } from "@/components/Icons";
 
 const NAV_KEYS: MsgKey[] = ["nav.today", "nav.plan", "nav.log", "nav.progress", "nav.coach", "nav.cook", "nav.calendar", "nav.order", "nav.health", "nav.family", "nav.groups", "nav.connect", "nav.profile"];
 
@@ -23,10 +24,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const labels = strings(lang, NAV_KEYS);
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-4" lang={lang === "ml" ? "ml" : "en"}>
-      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b border-stone-200/70 bg-[#f6f7f3]/90 px-4 py-2 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-4">
+      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b border-stone-200/70 bg-[#f7f8f6]/90 px-4 py-2 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-4">
         <Link href="/dashboard" className="flex items-center gap-1.5 text-xl font-extrabold tracking-tight">
-          <span aria-hidden>🥗</span>
-          <span className="brand-text">FitEat</span>
+          <LogoMark size={28} />
+          <span className="text-stone-900">FitEat</span>
         </Link>
         <Nav labels={labels} />
       </header>

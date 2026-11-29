@@ -20,16 +20,17 @@ import { useState } from "react";
 import { AskClaude } from "@/components/AskClaude";
 import { send } from "@/lib/fetcher";
 import { InstamartPanel } from "./InstamartPanel";
+import { CloseIcon } from "@/components/Icons";
 
 const SECTIONS: Record<GrocerySection, string> = {
-  vegetables: "🥬 Vegetables",
-  fruits: "🍌 Fruits",
-  grains: "🌾 Rice, flour & grains",
-  pulses: "🫘 Pulses",
-  fish_meat_eggs: "🐟 Fish, meat & eggs",
-  dairy: "🥛 Dairy",
-  spices_oil: "🧂 Spices & oil",
-  other: "🥥 Other",
+  vegetables: "Vegetables",
+  fruits: "Fruits",
+  grains: "Rice, flour & grains",
+  pulses: "Pulses",
+  fish_meat_eggs: "Fish, meat & eggs",
+  dairy: "Dairy",
+  spices_oil: "Spices & oil",
+  other: "Other",
 };
 
 interface ShopRow {
@@ -145,7 +146,7 @@ export function GroceryBuyer({
 
       <section className="card space-y-3" id="buy">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">🛍️ Buy from your shop</h2>
+          <h2 className="text-lg font-semibold">Buy from your shop</h2>
           <div className="flex overflow-hidden rounded-xl border border-stone-300 text-sm" role="group" aria-label="Message language">
             {(["en", "ml"] as const).map((l) => (
               <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} className={`min-h-10 px-3 ${lang === l ? "bg-brand-600 text-white" : "bg-white"}`}>
@@ -194,7 +195,7 @@ export function GroceryBuyer({
       </section>
 
       <section className="card space-y-3">
-        <h2 className="text-lg font-semibold">⚡ Quick delivery apps</h2>
+        <h2 className="text-lg font-semibold">Quick delivery apps</h2>
         {instamartEnabled && <InstamartPanel connected={instamartConnected} currency={currency} weekBudget={weekBudget} />}
         <p className="text-sm text-stone-600">
           {instamartEnabled ? "Or let" : "Let"} your own Claude find each item on Instamart and send the prices back here, or tap{" "}
@@ -273,8 +274,6 @@ function RemoveShop({ id }: { id: string }) {
         await fetch(`/api/shops?id=${id}`, { method: "DELETE" });
         router.refresh();
       }}
-    >
-      ✕
-    </button>
+    ><CloseIcon size={18} /></button>
   );
 }

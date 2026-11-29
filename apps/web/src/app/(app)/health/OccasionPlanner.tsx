@@ -4,6 +4,7 @@ import { OCCASIONS, type OccasionKind } from "@fiteat/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { send } from "@/lib/fetcher";
+import { CloseIcon } from "@/components/Icons";
 
 /** "I have a feast coming up": saves the date so Today shows before / on the day / after tips. */
 export function OccasionPlanner({ today }: { today: string }) {
@@ -56,8 +57,6 @@ export function RemoveOccasion({ id }: { id: string }) {
         await fetch(`/api/occasions?id=${id}`, { method: "DELETE" });
         router.refresh();
       }}
-    >
-      ✕
-    </button>
+    ><CloseIcon size={18} /></button>
   );
 }

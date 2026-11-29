@@ -194,10 +194,10 @@ export function Chat({
               className={`rounded-full px-3 py-1.5 text-sm ${talkBack ? "bg-brand-50 font-semibold text-brand-700" : "text-stone-500 hover:bg-stone-100"}`}
               data-testid="talk-back"
             >
-              {talkBack ? "🔊 Talks back" : "🔇 Talk back off"}
+              {talkBack ? "Talks back" : "Talk back off"}
             </button>
             <button type="button" onClick={() => setVoiceMenu((v) => !v)} className="rounded-full px-3 py-1.5 text-sm text-stone-500 hover:bg-stone-100" aria-expanded={voiceMenu} data-testid="voice-menu">
-              🎙 Voice
+              Voice
             </button>
           </span>
         ) : (
@@ -205,7 +205,7 @@ export function Chat({
         )}
         {messages.length > 0 && (
           <button type="button" className="rounded-lg px-2 py-1.5 text-sm text-stone-500 hover:bg-stone-100" onClick={clearChat} disabled={busy}>
-            🗑 Clear chat
+            Clear chat
           </button>
         )}
       </div>
@@ -215,7 +215,7 @@ export function Chat({
           <label className="block">
             <span className="label">Who should I sound like?</span>
             <select className="input" value={chosen || (usePremium ? "" : (voices[0]?.name ?? ""))} onChange={(e) => choose(e.target.value)} aria-label="Voice">
-              {premiumVoice && lang === "en" && <option value="">✨ FitEat human voice (premium)</option>}
+              {premiumVoice && lang === "en" && <option value="">FitEat human voice (premium)</option>}
               {premiumVoice && lang === "en" && <option value="__phone__">Best voice on this phone</option>}
               {voices.slice(0, 12).map((v) => (
                 <option key={v.name} value={v.name}>
@@ -328,7 +328,7 @@ export function Chat({
       )}
       {!conversation && speech.supported && ttsOk && (
         <button type="button" className="mt-2 text-center text-sm font-medium text-brand-700" onClick={startConversation} data-testid="start-conversation">
-          🎙 Talk it through, hands-free
+          Talk it through, hands-free
         </button>
       )}
     </div>

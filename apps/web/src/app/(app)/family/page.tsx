@@ -2,6 +2,7 @@ import { careSummary } from "@/lib/summary";
 import { db } from "@/lib/db";
 import { requireUserId } from "@/lib/page";
 import { CheerForm, InviteForm, RemoveLink } from "./FamilyForms";
+import { FlameIcon } from "@/components/Icons";
 
 export const metadata = { title: "Family care · FitEat" };
 
@@ -32,7 +33,7 @@ export default async function FamilyPage() {
                 <>
                   <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-lg font-semibold">{s.name}</h3>
-                    <span className="chip bg-orange-100 px-3 py-1 text-sm text-orange-800">🔥 {s.streak}</span>
+                    <span className="chip bg-orange-100 px-3 py-1 text-sm text-orange-800"><FlameIcon size={14} className="mr-0.5" />{s.streak}</span>
                   </div>
                   <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                     <Stat label="Today" value={`${s.calories.eaten} / ${s.calories.target} kcal`} />

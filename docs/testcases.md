@@ -102,6 +102,7 @@ Related: [technical_plan.md](technical_plan.md) · [business_plan.md](business_p
 | ID | Case | Expected | Auto |
 | --- | --- | --- | --- |
 | PLN-01 | Create plan | 7 days × 4 meals with cost, where to buy | cook |
+| PLN-02 | Create plan when the AI is unavailable, fails or takes over 120 s | A 7-day plan from the Kerala food library, sized to the target, respecting diet and allergies | core unit + manual on a production build |
 | CKG-01 | Cook it from plan | Recipe for that dish: swaps, per-serving kcal | cook |
 | CKG-02 | Cook mode | Steps, timer counts down, step text visible at top | cook |
 | CKG-03 | "I cooked it" | Logs one serving on Today | cook |

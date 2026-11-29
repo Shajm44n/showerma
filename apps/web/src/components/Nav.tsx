@@ -91,7 +91,7 @@ export function BottomTabs({ labels = {} }: { labels?: NavLabels }) {
             }`}
           >
             {primary ? (
-              <span className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-teal-500 text-white shadow-lg ring-4 ring-[#f6f7f3]">
+              <span className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg ring-4 ring-[#f7f8f6]">
                 <Icon />
               </span>
             ) : (

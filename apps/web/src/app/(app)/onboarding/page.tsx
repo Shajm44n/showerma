@@ -30,13 +30,13 @@ export default async function OnboardingPage() {
       {profile && (
         <nav className="card mt-4 grid gap-2 sm:grid-cols-3" aria-label="More">
           <Link href="/groups" className="btn-secondary">
-            👥 Group challenges
+            Group challenges
           </Link>
           <Link href="/report" className="btn-secondary">
-            🩺 Share with my doctor
+            Share with my doctor
           </Link>
           <Link href="/connect" className="btn-secondary">
-            🔌 Connect Claude / AI
+            Connect Claude / AI
           </Link>
         </nav>
       )}

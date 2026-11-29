@@ -18,6 +18,7 @@ import { AiNotice } from "./AiNotice";
 import { CameraIcon, ImageIcon } from "./Icons";
 import { QuickAddFood } from "./QuickAddFood";
 import { send } from "@/lib/fetcher";
+import { CloseIcon, SlotIcon } from "@/components/Icons";
 
 export interface MealDraft {
   title: string;
@@ -38,7 +39,6 @@ export interface MealDraft {
   day?: string;
 }
 
-const SLOT_EMOJI: Record<MealSlot, string> = { breakfast: "🌅", lunch: "🍛", snack: "🍪", dinner: "🌙" };
 const blankItem = (): FoodItem => ({ name: "", portion: "1 serving", calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 });
 
 /** "2026-11-28T08:30" in the phone's own time zone, for <input type="datetime-local">. */
@@ -197,10 +197,10 @@ export function MealEditor({
           <img src={preview} alt="Your meal" className="max-h-64 w-full object-cover" data-testid="editor-photo" />
           <div className="absolute inset-x-0 bottom-0 flex gap-2 bg-gradient-to-t from-black/60 to-transparent p-3">
             <button type="button" className="chip bg-white/90 px-3 py-1.5 text-sm text-stone-800" onClick={() => camera.current?.click()}>
-              📷 Retake
+              Retake
             </button>
             <button type="button" className="chip bg-white/90 px-3 py-1.5 text-sm text-stone-800" onClick={() => gallery.current?.click()}>
-              🖼 Change
+              Change
             </button>
             <button type="button" className="chip ml-auto bg-white/90 px-3 py-1.5 text-sm text-red-700" onClick={() => (setRemovePhoto(true), setNewPhoto(null))}>
               Remove
@@ -209,7 +209,7 @@ export function MealEditor({
         </div>
       ) : (
         <div className="flex gap-2 rounded-3xl border-2 border-dashed border-stone-300 p-3" data-testid="add-photo">
-          <span className="flex-1 self-center text-sm text-stone-600">📸 {lang === "ml" ? "ഫോട്ടോ ചേർക്കൂ (ഐച്ഛികം)" : "Add a photo (optional)"}</span>
+          <span className="flex-1 self-center text-sm text-stone-600">{lang === "ml" ? "ഫോട്ടോ ചേർക്കൂ (ഐച്ഛികം)" : "Add a photo (optional)"}</span>
           <button type="button" className="btn-secondary !min-h-10 !px-3" onClick={() => camera.current?.click()} aria-label="Take a photo">
             <CameraIcon />
           </button>
@@ -220,7 +220,7 @@ export function MealEditor({
       )}
       {newPhoto && (
         <button type="button" className="text-sm font-medium text-brand-700 underline" onClick={() => fix(false)} disabled={busy !== null}>
-          ✨ Update the calories from this photo
+          Update the calories from this photo
         </button>
       )}
 
@@ -238,9 +238,7 @@ export function MealEditor({
               d.slot === s ? "bg-brand-600 text-white shadow-md" : "bg-stone-100 text-stone-700"
             }`}
           >
-            <span className="text-lg" aria-hidden>
-              {SLOT_EMOJI[s]}
-            </span>
+            <SlotIcon slot={s} tile={false} size={36} />
             {slotLabels[s]}
           </button>
         ))}
@@ -275,7 +273,7 @@ export function MealEditor({
           </div>
           {autoYesterday && (
             <p className="rounded-2xl bg-indigo-50 p-3 text-sm text-indigo-900" data-testid="late-night-note">
-              🌙 It&apos;s past midnight, so this goes on <b>yesterday</b>&apos;s {slotLabels[d.slot].toLowerCase()}. Tap Today if you mean
+              It&apos;s past midnight, so this goes on <b>yesterday</b>&apos;s {slotLabels[d.slot].toLowerCase()}. Tap Today if you mean
               today.
             </p>
           )}
@@ -319,7 +317,7 @@ export function MealEditor({
                 aria-label={`Item ${i + 1} name`}
               />
               <button type="button" aria-label={`Remove ${it.name || "item"}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-red-600 hover:bg-red-50" onClick={() => set({ items: d.items.filter((_, j) => j !== i) })}>
-                ✕
+                <CloseIcon size={18} />
               </button>
             </div>
             <input className="input mt-2 !min-h-10" value={it.portion} onChange={(e) => setItem(i, { portion: e.target.value })} aria-label="Portion" placeholder="Portion, e.g. 2 pieces" />
@@ -363,7 +361,7 @@ export function MealEditor({
       {/* Fix with words */}
       <div className="rounded-2xl bg-violet-50 p-3">
         <label className="block">
-          <span className="label text-violet-900">✨ Something off? Tell the AI</span>
+          <span className="label text-violet-900">Something off? Tell the AI</span>
           <div className="flex gap-2">
             <input
               className="input"
@@ -391,7 +389,7 @@ export function MealEditor({
         <p className={`rounded-2xl p-3 text-sm ${overShare ? "bg-amber-50 text-amber-900" : "bg-brand-50 text-brand-700"}`} data-testid="meal-share">
           {slotLabels[d.slot]} share: up to {mode === "edit" ? share.plannedCalories : share.calories} kcal
           {share.budget !== null ? ` · ${money(mode === "edit" ? (share.plannedBudget ?? 0) : share.budget)}` : ""}.{" "}
-          {overShare ? "A bit more than this meal's share, so the next meals get lighter. Totally fine once in a while." : "Nicely within this meal's share. 👌"}
+          {overShare ? "A bit more than this meal's share, so the next meals get lighter. Totally fine once in a while." : "Nicely within this meal's share."}
         </p>
       )}
 

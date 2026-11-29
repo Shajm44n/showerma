@@ -3,6 +3,7 @@
 import type { Badge } from "@fiteat/core";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AwardIcon, IconTile } from "@/components/Icons";
 
 /** One-time celebration for newly earned badges. */
 export function BadgeCelebration({ badges }: { badges: Badge[] }) {
@@ -22,8 +23,10 @@ export function BadgeCelebration({ badges }: { badges: Badge[] }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="New badge" className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 p-4 sm:items-center">
       <div className="w-full max-w-sm animate-[pop_.3s_ease-out] rounded-3xl bg-white p-6 text-center shadow-xl">
-        <div className="text-5xl" aria-hidden>
-          {shown.map((b) => b.emoji).join(" ")}
+        <div className="flex justify-center">
+          <IconTile tone="bg-amber-50 text-amber-600" size={72} round>
+            <AwardIcon size={36} />
+          </IconTile>
         </div>
         <h2 className="mt-3 text-xl font-bold">{shown.length > 1 ? "New badges!" : "New badge!"}</h2>
         <ul className="mt-2 space-y-1">

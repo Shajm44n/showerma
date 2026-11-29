@@ -32,11 +32,11 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         <div>
           <p className="text-sm font-medium">{name} will be able to:</p>
           <ul className="mt-2 space-y-1.5 text-sm text-stone-700">
-            <li>✅ See today&apos;s calories, macros and food budget left</li>
-            <li>✅ See your diet, allergies, region, goal and blood-report food guidance</li>
-            <li>✅ See your meal plan</li>
-            <li>✅ Send food suggestions (e.g. from Zomato) to FitEat</li>
-            <li>✅ Log meals you tell it you ate</li>
+            <li>See today&apos;s calories, macros and food budget left</li>
+            <li>See your diet, allergies, region, goal and blood-report food guidance</li>
+            <li>See your meal plan</li>
+            <li>Send food suggestions (e.g. from Zomato) to FitEat</li>
+            <li>Log meals you tell it you ate</li>
           </ul>
           <p className="mt-2 text-xs text-stone-500">
             It can&apos;t see your password, change your profile or delete anything. You can disconnect any time on FitEat&apos;s
