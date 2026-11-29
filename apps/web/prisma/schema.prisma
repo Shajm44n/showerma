@@ -21,6 +21,8 @@ model User {
   /// When and to which version of the privacy notice the user consented (DPDP).
   consentAt      DateTime?
   consentVersion String?
+  /// The user turned off usage analytics (Settings). No events are recorded for them.
+  analyticsOptOut Boolean @default(false)
   /// Validated by ProfileSchema in @fiteat/core. Null until onboarding is done.
   profile   Json?
 
@@ -45,6 +47,7 @@ model User {
   pantry    PantryItem[]
   shops     Shop[]
   cartActions CartAction[]
+  events    Event[]
 }
 
 model WeightEntry {
@@ -351,4 +354,33 @@ model CartAction {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// Product usage analytics: which features are used, and the text people type into them
+/// (redacted of emails and phone numbers). Deleted with the account; skipped when opted out.
+model Event {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "api" (a call to /api/...), "view" (a page), "text" (something the user typed) or a UI action such as "meal.portion".
+  name      String
+  /// API route ("POST /api/meals/:id") or page path ("/dashboard"), without query strings.
+  path      String?
+  props     Json?
+
+  @@index([createdAt])
+  @@index([name, createdAt])
+  @@index([userId, createdAt])
+}
+
+/// What admins looked at in the FitEat Admin app.
+model AdminAudit {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  admin     String
+  action    String
+  target    String?
+
+  @@index([createdAt])
 }

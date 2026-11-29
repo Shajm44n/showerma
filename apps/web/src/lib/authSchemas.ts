@@ -12,7 +12,7 @@ export const SignupSchema = z.object({
 });
 
 /** Bump when the privacy notice changes materially; users re-consent. */
-export const CONSENT_VERSION = "2026-11-28";
+export const CONSENT_VERSION = "2026-11-29";
 
 export const LoginSchema = z.object({
   email: EmailSchema,

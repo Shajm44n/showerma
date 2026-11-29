@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AIError } from "./ai";
 import { UnauthorizedError } from "./auth";
+import { trackApi } from "./track";
 import { UploadError } from "./uploads";
 
 export function jsonError(status: number, error: string, details?: unknown) {
@@ -11,6 +12,12 @@ export function jsonError(status: number, error: string, details?: unknown) {
 /** Wraps a route handler with consistent error responses. */
 export function route<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> => {
+    const started = Date.now();
+    const res = await handle(...args);
+    if (args[0] instanceof Request) trackApi(args[0], res.status, Date.now() - started);
+    return res;
+  };
+  async function handle(...args: A): Promise<Response> {
     try {
       return await fn(...args);
     } catch (err) {
@@ -21,5 +28,5 @@ export function route<A extends unknown[]>(fn: (...args: A) => Promise<Response>
       console.error(err);
       return jsonError(500, "Something went wrong. Please try again.");
     }
-  };
+  }
 }

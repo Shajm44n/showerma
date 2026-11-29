@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AnalyticsToggle } from "@/components/AnalyticsToggle";
 import { DeleteAccount } from "@/components/DeleteAccount";
 import { LogoutButton } from "@/components/LogoutButton";
 import { db } from "@/lib/db";
@@ -8,7 +9,8 @@ import { OnboardingForm } from "./OnboardingForm";
 
 export default async function OnboardingPage() {
   const userId = await requireUserId();
-  const [profile, user] = await Promise.all([getProfile(userId), db.user.findUnique({ where: { id: userId }, select: { email: true } })]);
+  const [profile, user] = await Promise.all([getProfile(userId), db.user.findUnique({ where: { id: userId }, select: { email: true, analyticsOptOut: true } })]);
+  const analyticsOptOut = user?.analyticsOptOut ?? false;
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-2xl font-bold">{profile ? "Your profile" : "Welcome to FitEat"}</h1>
@@ -51,6 +53,7 @@ export default async function OnboardingPage() {
               Privacy notice
             </a>
           </div>
+          <AnalyticsToggle initial={!analyticsOptOut} />
           <details>
             <summary className="cursor-pointer text-sm text-red-700">Delete my account</summary>
             <div className="mt-3">

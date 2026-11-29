@@ -13,18 +13,23 @@ export default function PrivacyPage() {
         FitEat
       </Link>
       <h1 className="text-2xl font-bold">Privacy notice</h1>
-      <p className="text-stone-500">Version 2026-11-28</p>
+      <p className="text-stone-500">Version 2026-11-29</p>
       <h2 className="text-lg font-semibold">What we collect</h2>
       <ul className="list-disc space-y-1 pl-5">
         <li>Account: your email and a securely hashed password.</li>
         <li>Profile: age, sex, height, weight, activity, region, diet, allergies, conditions, goal and budget.</li>
         <li>Health information you add: meals and meal photos, weight, activity, and blood report values.</li>
         <li>Chats with the FitEat coach, and food suggestions you or your AI assistant save.</li>
+        <li>
+          Usage: which screens and features you use, and what you type into them (for example a meal description or a
+          question), with emails and phone numbers removed. You can turn this off under Profile → Help improve FitEat.
+        </li>
       </ul>
       <h2 className="text-lg font-semibold">Why we use it</h2>
       <p>
-        Only to give you food guidance: calorie and nutrient targets, meal plans, meal estimates, reminders, progress and
-        coaching. We do not sell your data and do not show advertising based on it.
+        To give you food guidance: calorie and nutrient targets, meal plans, meal estimates, reminders, progress and
+        coaching; and, unless you turn it off, so a small FitEat team can see how features are used and fix what is
+        confusing or wrong. That team sees a random ID, not your name or email. We do not sell your data and do not show advertising based on it.
       </p>
       <h2 className="text-lg font-semibold">Who processes it</h2>
       <p>

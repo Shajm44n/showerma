@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAI } from "@/lib/ai";
 import { jsonError, route } from "@/lib/api";
 import { buildUserContext } from "@/lib/context";
+import { trackText } from "@/lib/track";
 import { IMAGE_TYPES, saveUpload } from "@/lib/uploads";
 import { getUserId } from "@/lib/user";
 
@@ -19,6 +20,7 @@ export const POST = route(async (req: Request) => {
 
   const userId = await getUserId();
   const stored = hasPhoto ? await saveUpload(file, "meals", IMAGE_TYPES) : null;
+  trackText(userId, hasPhoto ? "meal.photo_note" : "meal.describe", hint);
   const ctx = await buildUserContext(userId);
   const estimate = await getAI().estimateMeal(
     stored ? { base64: stored.base64, mediaType: stored.mediaType } : null,

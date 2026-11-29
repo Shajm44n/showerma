@@ -2,6 +2,9 @@
   "$schema": "https://turbo.build/schema.json",
   "globalPassThroughEnv": [
     "DATABASE_URL",
+    "ADMIN_EMAILS",
+    "ADMIN_SECRET",
+    "FITEAT_ANALYTICS",
     "DATABASE_URL_UNPOOLED",
     "OPENROUTER_API_KEY",
     "OPENROUTER_BASE_URL",

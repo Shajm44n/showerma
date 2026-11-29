@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { trackClient } from "./clientTrack";
 
 /*
  * Browser speech: recognition (Chrome/Edge on Android and desktop, Safari 14.5+) and speech
@@ -96,6 +97,7 @@ export function useSpeechRecognition() {
     setListening(true);
     try {
       r.start();
+      trackClient("voice.start", { lang: String(r.lang || "") });
     } catch {
       setListening(false);
     }

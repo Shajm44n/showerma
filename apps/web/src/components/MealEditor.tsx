@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import { AiNotice } from "./AiNotice";
 import { CameraIcon, ImageIcon } from "./Icons";
 import { QuickAddFood } from "./QuickAddFood";
+import { trackClient } from "@/lib/clientTrack";
 import { send } from "@/lib/fetcher";
 import { CloseIcon, SlotIcon } from "@/components/Icons";
 
@@ -118,6 +119,7 @@ export function MealEditor({
   /** Ask the AI again, with the user's correction and the current list (and the new photo, if any). */
   /** Scale every item by a portion factor, instantly, without AI. A shared meal also splits the cost. */
   function applyPortion(factor: number, shared = false) {
+    trackClient("meal.portion", { factor: Math.round(factor * 100) / 100, shared });
     set({ items: scaleItems(d.items, factor), ...(shared && d.cost !== null ? { cost: Math.round(d.cost * factor) } : {}) });
   }
 
@@ -455,6 +457,7 @@ export function MealEditor({
             disabled={splitWith < 2}
             onClick={() => {
               set({ cost: Math.round((d.cost ?? 0) / splitWith) });
+              trackClient("meal.split_bill", { people: splitWith });
               setSplitWith(1);
             }}
           >

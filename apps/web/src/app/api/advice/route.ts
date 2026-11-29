@@ -6,6 +6,7 @@ import type { FileInput } from "@/lib/ai/types";
 import { jsonError, route } from "@/lib/api";
 import { buildUserContext, nextMealSlot } from "@/lib/context";
 import { IMAGE_TYPES } from "@/lib/uploads";
+import { trackText } from "@/lib/track";
 import { getUserId } from "@/lib/user";
 
 const MAX_IMAGES = 4;
@@ -28,6 +29,7 @@ export const POST = route(async (req: Request) => {
   const question = z.string().trim().max(300).optional().parse(form.get("question") || undefined);
 
   const userId = await getUserId();
+  trackText(userId, "ask.pick", question);
   const ctx = await buildUserContext(userId);
   if (!ctx) return jsonError(400, "Complete your profile first.");
   const slotParsed = MealSlot.safeParse(form.get("slot"));

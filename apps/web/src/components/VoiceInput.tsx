@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MicIcon } from "./Icons";
+import { trackClient } from "@/lib/clientTrack";
 
 /* Minimal typing for the browser Web Speech API (Chrome on Android supports it). */
 interface SpeechResultEvent {
@@ -76,6 +77,7 @@ export function VoiceInput({
     setError(null);
     setListening(true);
     r.start();
+    trackClient("voice.start");
   }
 
   return (

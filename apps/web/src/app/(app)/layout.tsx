@@ -6,6 +6,7 @@ import { currentUserId } from "@/lib/auth";
 import { strings, type MsgKey } from "@/lib/i18n";
 import { getProfile } from "@/lib/user";
 import { LogoMark } from "@/components/Icons";
+import { UsageTracker } from "@/components/UsageTracker";
 
 const NAV_KEYS: MsgKey[] = ["nav.today", "nav.plan", "nav.log", "nav.progress", "nav.coach", "nav.cook", "nav.calendar", "nav.order", "nav.health", "nav.family", "nav.groups", "nav.connect", "nav.profile"];
 
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Disclaimer />
       </footer>
       <BottomTabs labels={labels} />
+      {userId && <UsageTracker />}
     </div>
   );
 }

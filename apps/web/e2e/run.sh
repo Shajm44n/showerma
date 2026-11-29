@@ -8,7 +8,7 @@ set -u
 cd "$(dirname "$0")/.."
 export E2E_OUT="${E2E_OUT:-$PWD/e2e/out}"
 mkdir -p "$E2E_OUT"
-SUITES=("$@"); [ ${#SUITES[@]} -eq 0 ] && SUITES=(features cook instamart voice edit dates ask)
+SUITES=("$@"); [ ${#SUITES[@]} -eq 0 ] && SUITES=(features cook instamart voice edit dates ask admin)
 
 node e2e/fake-swiggy.mjs "$E2E_OUT/swiggy-calls.log" > "$E2E_OUT/fake-swiggy.out" 2>&1 & SW=$!
 APP=""
@@ -27,7 +27,15 @@ start_app() {
   MODE=$1
   until curl -s -o /dev/null http://localhost:3100/login; do sleep 1; done
 }
-trap 'kill $SW ${IM:-} 2>/dev/null; pkill -f "next dev -p 3100"' EXIT
+trap 'kill $SW ${IM:-} 2>/dev/null; pkill -f "next dev -p 3100"; pkill -f "next dev -p 3300"' EXIT
+# The FitEat Admin app on :3300, reading the same database (admin suite only).
+start_admin() {
+  pkill -f "next dev -p 3300" 2>/dev/null
+  DB=$(grep -E '^DATABASE_URL=' .env | head -1 | cut -d= -f2- | tr -d '"')
+  (cd ../admin && DATABASE_URL="$DB" ADMIN_EMAILS=admin-e2e@example.com ADMIN_SECRET=e2e-admin-secret-0123456789abcdefghij \
+    npx next dev -p 3300 > "$E2E_OUT/admin-server.log" 2>&1 &)
+  until curl -s -o /dev/null http://localhost:3300/login; do sleep 1; done
+}
 MODE=""
 
 fail=0
@@ -39,6 +47,7 @@ for s in "${SUITES[@]}"; do
   sleep 1
   want=swiggy; [ "$s" = dates ] && want=prod
   [ "$MODE" != "$want" ] && start_app "$want"
+  [ "$s" = admin ] && start_admin
   echo "== $s"
   node "e2e/$s.cjs" | tee "$E2E_OUT/$s.txt" | grep -E "FAIL|passed" || fail=1
   grep -q "^FAIL" "$E2E_OUT/$s.txt" && fail=1
